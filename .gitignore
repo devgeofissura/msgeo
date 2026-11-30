@@ -1,0 +1,7 @@
+# Segredos locais do firmware (nao versionar)
+msa/local_secrets.h
+
+# Build/IDE
+.build/
+*.bin
+*.elf

@@ -64,12 +64,16 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
 
 - AP de configuração: `msgeo`, **sem senha** (rede aberta) — IP `192.168.4.1`.
   O nome é fixo e não aparece mais como campo editável na aba Config.
-  Se a conexão como cliente falhar, o firmware volta automaticamente para
-  esse AP.
+  Antes do AP, o firmware procura a rede `geoserver` e tenta conectá-la.
+  A senha dessa rede fica em `msa/local_secrets.h` (arquivo local, não
+  versionado): crie-o com `#define MSA_GEO_WIFI_PASS "<senha>"`. Sem esse
+  arquivo, o firmware pula a tentativa e sobe o AP `msgeo` direto.
+  Se nenhuma conexão der certo, o firmware volta automaticamente para o AP.
 - STA: configure SSID/senha em `/api/wifi` ou na aba Config do dashboard;
   ao selecionar o modo cliente, a aba Config busca e lista as redes próximas em
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.
-  Se a conexão falhar, o firmware volta para AP. Após salvar, o ESP32 reinicia.
+  Se a conexão falhar, o firmware tenta `geoserver` e, se ainda falhar,
+  volta para o AP `msgeo`. Após salvar, o ESP32 reinicia.
 - mDNS: `http://msa.local` quando o roteador suporta mDNS.
 
 ## API REST

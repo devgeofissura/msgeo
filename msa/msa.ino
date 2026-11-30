@@ -42,6 +42,44 @@ static void printResetReason(esp_reset_reason_t reason) {
   }
 }
 
+// Tenta a rede fixa "geoserver" antes de cair no AP de configuracao.
+// A senha vem de msa/local_secrets.h (arquivo local, nao versionado).
+static bool connectGeoServerWiFi() {
+  if (strlen(MSA_GEO_WIFI_PASS) == 0) {
+    Serial.println("geoserver: senha local nao configurada (local_secrets.h)");
+    return false;
+  }
+
+  WiFi.mode(WIFI_STA);
+  Serial.print("Procurando rede "); Serial.println(MSA_GEO_WIFI_SSID);
+  const int networks = WiFi.scanNetworks();
+  bool found = false;
+  for (int i = 0; i < networks; ++i) {
+    if (WiFi.SSID(i) == MSA_GEO_WIFI_SSID) { found = true; break; }
+  }
+  WiFi.scanDelete();
+  if (!found) {
+    Serial.println("geoserver nao encontrada");
+    return false;
+  }
+
+  Serial.println("geoserver encontrada; conectando");
+  WiFi.begin(MSA_GEO_WIFI_SSID, MSA_GEO_WIFI_PASS);
+  const uint32_t t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 12000) {
+    delay(250);
+    Serial.print(".");
+  }
+  Serial.println();
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Falha ao conectar em geoserver");
+    return false;
+  }
+  Serial.print("Wi-Fi conectado (geoserver). IP: ");
+  Serial.println(WiFi.localIP());
+  return true;
+}
+
 static void printReading() {
   EnvironmentReading r = sensorService.reading();
   Serial.print("Temp: ");
@@ -110,8 +148,13 @@ void setup() {
     if (staOk) {
       Serial.print("Wi-Fi conectado. IP: "); Serial.println(WiFi.localIP());
     } else {
-      Serial.println("Falha ao conectar no Wi-Fi - voltando para AP");
+      Serial.println("Falha ao conectar no Wi-Fi configurado - tentando geoserver");
     }
+  }
+
+  // Sem configuracao cliente (ou falha nela), tenta a rede geoserver antes do AP.
+  if (!staOk) {
+    staOk = connectGeoServerWiFi();
   }
 
   if (!staOk) {

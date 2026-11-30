@@ -3,6 +3,21 @@
 
 #include <Arduino.h>
 
+// Segredo local: crie msa/local_secrets.h (nao versionado) com:
+//   #define MSA_GEO_WIFI_PASS "sua-senha-aqui"
+#if __has_include("local_secrets.h")
+#include "local_secrets.h"
+#endif
+
+// Rede padrao tentada antes do AP quando nao ha cliente configurado.
+#ifndef MSA_GEO_WIFI_SSID
+#define MSA_GEO_WIFI_SSID "geoserver"
+#endif
+
+#ifndef MSA_GEO_WIFI_PASS
+#define MSA_GEO_WIFI_PASS ""
+#endif
+
 static const char* MSA_DEVICE_NAME = "MSA";
 // AP de configuracao: nome fixo e rede aberta (sem senha).
 static const char* MSA_AP_SSID     = "msgeo";
