@@ -80,6 +80,22 @@ Executar em ordem e registrar o resultado ao final:
 - Nesta máquina `WIFI_GEOSERVER_PASS` está vazio e `msa/local_secrets.h` não
   existe; na outra máquina a senha de 17 caracteres já foi sincronizada.
 
+### 2026-11-30 — servidor Windows — teste no ESP32 e problema de rede
+
+- Firmware gravado na COM5 a partir de `bd2254b` + debug WS (compile 1309396 bytes, 99% flash).
+- ESP32 conecta no Wi-Fi configurado, tenta `geoserver`, cai para AP `msgeo` se falhar — sequência OK.
+- **PROBLEMA DE REDE:** nesta máquina a rede `geoserver` nao fornece gateway nem DNS via DHCP
+  (`WiFi.gatewayIP() == 0.0.0.0`, `WiFi.dnsIP() == 0.0.0.0`). Sem gateway, nao ha conectividade
+  TCP para `mqtt.geofissura.com.br:443` e NTP nao sincroniza.
+  - Teste de IP fixo `172.67.145.20`: TCP tambem falha (sem gateway).
+  - Teste de `WiFi.config()` com IP fixo `10.16.217.100`/gw `10.16.217.1`: falha de associação Wi-Fi.
+- Conclusao: o problema e de ambiente (rede sem gateway/internet), nao de firmware.
+- No outro computador, a rede `geoserver` deve ter gateway e DNS para o MQTT funcionar.
+- Validação do MQTT via `node scripts/check-mqtt-externo.js` funcionou neste ambiente:
+  `wss: true, connack: true, puback: true`.
+
+## Histórico
+
 ### 2026-11-30 — servidor Windows — pull do handoff
 
 - `git pull --ff-only origin main`: `bd2254b..01be69e`, traz `HANDOFF.md`,

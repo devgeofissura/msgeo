@@ -130,6 +130,7 @@ void MqttService::applyConfig() {
   }
   _ws.setExtraHeaders(headers.c_str());
   _ws.setReconnectInterval(5000);
+
   _ws.beginSSL(_cfg.host, _cfg.port, _cfg.path, nullptr, "mqtt");
 
   Serial.print("MqttService: conectando em wss://");
