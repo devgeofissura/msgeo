@@ -58,10 +58,11 @@ Executar em ordem e registrar o resultado ao final:
 7. **Validar no aparelho:** serial `q` com `wsConectado: true`,
    `mqttConectado: true` e `publicacoes` aumentando; serial `t` com Brasília
    e UTC; OLED com `M+` e `P<n>`.
-8. **Validar no servidor:** rodar `node check-mqtt-externo.js` em `mqtt-web`
-   e conferir `sensor-writer.log` (`inserted` / `duplicate` / `skipped`).
-   Se `mqtt-web/.env` não existir nesta máquina, rodar o check no servidor
-   Windows, que já tem as credenciais.
+8. **Validar no servidor:** rodar `node scripts/check-mqtt-externo.js` na
+   raiz do `msgeo` (está no repo e não precisa de `npm install`) e conferir
+   `sensor-writer.log` (`inserted` / `duplicate` / `skipped`). O script lê
+   `.env.mqtt`; a checagem no Neon é opcional e usa `DATABASE_URL` do
+   ambiente ou de `mqtt-web/.env` quando houver.
 9. **Registrar aqui:** acrescentar entrada em Histórico com o que foi feito,
    validado e o que ficou pendente, e incluir no commit.
 
@@ -80,6 +81,15 @@ Executar em ordem e registrar o resultado ao final:
   existe; na outra máquina a senha de 17 caracteres já foi sincronizada.
 
 ## Histórico
+
+### 2026-11-30 — servidor Windows — verificador no repo
+
+- `scripts/check-mqtt-externo.js` adicionado ao `msgeo`: sem dependências
+  npm, lê `.env.mqtt`, faz handshake WSS com headers do Access, MQTT CONNECT,
+  PUBLISH QoS 1 e espera PUBACK. Confirmação no Neon opcional.
+- Teste aqui: `wss: true`, `connack: true`, `puback: true`,
+  `gravado: { cliente_id: 14, sensor_id: 42 }`, `exit 0`.
+- `AGENTS.md` e o passo 8 atualizados para usar o script do próprio repo.
 
 ### 2026-11-30 — alinhamento entre máquinas
 
