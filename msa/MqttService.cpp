@@ -140,6 +140,10 @@ void MqttService::loop() {
   _ws.loop();
 
   uint32_t now = millis();
+  if (_pendingConnect && now - _pendingConnectMs >= 200) {
+    _pendingConnect = false;
+    sendConnect();
+  }
   if (_mqttConnected) {
     if (now - _lastPingMs >= 30000) {
       _lastPingMs = now;
@@ -160,7 +164,8 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       _wsConnected = true;
       _lastError = "";
       Serial.println("WS: CONNECTED");
-      sendConnect();
+      _pendingConnect = true;
+      _pendingConnectMs = millis();
       break;
     case WStype_BIN:
       if (payload && length) handleMqttPacket(payload, length);
@@ -213,8 +218,12 @@ void MqttService::sendConnect() {
   memcpy(out, body, static_cast<size_t>(p - body));
   out += static_cast<size_t>(p - body);
 
+  size_t packetLen = static_cast<size_t>(out - packet);
+  Serial.print("WS: CONNECT packet len=");
+  Serial.println(packetLen);
+
   delay(300);
-  bool ok = _ws.sendBIN(packet, static_cast<size_t>(out - packet));
+  bool ok = _ws.sendBIN(packet, packetLen);
   Serial.print("WS: CONNECT enviado, ok=");
   Serial.println(ok ? "true" : "false");
 }

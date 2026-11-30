@@ -58,6 +58,8 @@ private:
   bool _wsConnected = false;
   bool _mqttConnected = false;
   bool _pending = false;
+  bool _pendingConnect = false;
+  uint32_t _pendingConnectMs = 0;
   uint16_t _packetId = 1;
   uint32_t _seq = 0;
   uint32_t _lastPublishMs = 0;
