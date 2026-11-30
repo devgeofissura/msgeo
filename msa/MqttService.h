@@ -59,6 +59,7 @@ private:
   bool _mqttConnected = false;
   bool _pending = false;
   bool _pendingConnect = false;
+  bool _useAccessHeaders = false;
   uint32_t _pendingConnectMs = 0;
   uint16_t _packetId = 1;
   uint32_t _seq = 0;

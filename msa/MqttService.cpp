@@ -111,18 +111,19 @@ void MqttService::applyConfig() {
   _wsConnected = false;
   _mqttConnected = false;
   _pending = true;
+  _pendingConnect = false;
 
   if (!_cfg.ativo || !*_cfg.host || !*_cfg.clienteSlug) {
     return;
   }
 
   String headers;
-  if (*_cfg.accessClientId) {
+  if (_useAccessHeaders && *_cfg.accessClientId) {
     headers += "CF-Access-Client-Id: ";
     headers += _cfg.accessClientId;
     headers += "\r\n";
   }
-  if (*_cfg.accessClientSecret) {
+  if (_useAccessHeaders && *_cfg.accessClientSecret) {
     headers += "CF-Access-Client-Secret: ";
     headers += _cfg.accessClientSecret;
     headers += "\r\n";
@@ -152,7 +153,7 @@ void MqttService::loop() {
     uint32_t interval = _config ? _config->readIntervalMs : 2000;
     if (interval < 500) interval = 500;
     if (now - _lastPublishMs >= interval) {
-      _lastPublishMs = interval;
+      _lastPublishMs = now;
       publishAll();
     }
   }
