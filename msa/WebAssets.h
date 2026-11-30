@@ -120,10 +120,7 @@ static const char* index_html = R"rawliteral(
             <label for="cfg-wifi-pass">Senha</label><input type="password" id="cfg-wifi-pass" class="cfg-input" placeholder="Senha Wi-Fi" autocomplete="new-password">
           </div>
           <div class="config-row" id="cfg-wifi-ap-row">
-            <label>SSID AP</label><input type="text" id="cfg-ap-ssid" class="cfg-input" value="MSA-Setup">
-          </div>
-          <div class="config-row" id="cfg-wifi-ap-pass-row">
-            <label>Senha AP</label><input type="password" id="cfg-ap-pass" class="cfg-input" value="msa1234">
+            <label>Rede AP</label><strong>msgeo (aberta, sem senha)</strong>
           </div>
           <button type="button" class="btn btn-outline btn-block" id="cfg-save-wifi">Salvar Wi-Fi</button>
         </div>
@@ -525,7 +522,7 @@ function applyWifiMode() {
     const el = $(id);
     if (el) el.style.display = isSta ? 'flex' : 'none';
   });
-  ['cfg-wifi-ap-row', 'cfg-wifi-ap-pass-row'].forEach((id) => {
+  ['cfg-wifi-ap-row'].forEach((id) => {
     const el = $(id);
     if (el) el.style.display = isSta ? 'none' : 'flex';
   });
@@ -701,7 +698,6 @@ async function loadWifi() {
     const wifi = await API.get('/api/wifi');
     $('cfg-wifi-mode').value = wifi.mode || 'ap';
     setSsidChoice(wifi.staSsid || '');
-    $('cfg-ap-ssid').value = wifi.apSsid || 'MSA-Setup';
     applyWifiMode();
     setOnline(true);
   } catch (error) {
@@ -756,7 +752,7 @@ async function saveWifi() {
     }
     const payload = mode === 'sta'
       ? { mode, ssid, pass: $('cfg-wifi-pass').value }
-      : { mode, ssid: $('cfg-ap-ssid').value.trim(), pass: $('cfg-ap-pass').value };
+      : { mode: 'ap' };
     await API.post('/api/wifi', payload);
     setStatus('Wi-Fi salvo. Reiniciando...', false);
     setOnline(true);

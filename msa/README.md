@@ -62,8 +62,10 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
 
 ## Rede
 
-- AP padrão: `MSA-Setup` / `msa1234` — IP `192.168.4.1`; SSID e senha do AP
-  podem ser alterados na aba Config, como no firmware `irobot`.
+- AP de configuração: `msgeo`, **sem senha** (rede aberta) — IP `192.168.4.1`.
+  O nome é fixo e não aparece mais como campo editável na aba Config.
+  Se a conexão como cliente falhar, o firmware volta automaticamente para
+  esse AP.
 - STA: configure SSID/senha em `/api/wifi` ou na aba Config do dashboard;
   ao selecionar o modo cliente, a aba Config busca e lista as redes próximas em
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.

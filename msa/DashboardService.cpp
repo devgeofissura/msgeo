@@ -116,17 +116,14 @@ void DashboardService::handleWifiGet() {
   prefs.begin("msa-wifi", true);
   String mode = prefs.getString("mode", "ap");
   String staSsid = prefs.getString("ssid", "");
-  String apSsid = prefs.getString("apSsid", MSA_AP_SSID);
   prefs.end();
-
-  if (apSsid.length() == 0) apSsid = MSA_AP_SSID;
 
   DynamicJsonDocument doc(384);
   doc["mode"] = mode;
-  doc["ssid"] = mode == "sta" ? staSsid : apSsid;
+  doc["ssid"] = mode == "sta" ? staSsid : MSA_AP_SSID;
   doc["staSsid"] = staSsid;
-  doc["apSsid"] = apSsid;
-  doc["configured"] = staSsid.length() > 0 || apSsid.length() > 0;
+  doc["apSsid"] = MSA_AP_SSID;
+  doc["configured"] = true;
   String json;
   serializeJson(doc, json);
   sendWithCors(200, "application/json", json);
@@ -198,14 +195,8 @@ void DashboardService::handleWifiPost() {
   }
 
   String mode = doc["mode"] | "ap";
-  String ssid = doc["ssid"] | "";
-  String pass = doc["pass"] | "";
   if (mode != "ap" && mode != "sta") {
     sendWithCors(400, "application/json", "{\"error\":\"modo invalido\"}");
-    return;
-  }
-  if (ssid.length() == 0) {
-    sendWithCors(400, "application/json", "{\"error\":\"ssid obrigatorio\"}");
     return;
   }
 
@@ -213,11 +204,19 @@ void DashboardService::handleWifiPost() {
   prefs.begin("msa-wifi", false);
   prefs.putString("mode", mode);
   if (mode == "sta") {
+    String ssid = doc["ssid"] | "";
+    String pass = doc["pass"] | "";
+    if (ssid.length() == 0) {
+      prefs.end();
+      sendWithCors(400, "application/json", "{\"error\":\"ssid obrigatorio\"}");
+      return;
+    }
     prefs.putString("ssid", ssid);
     prefs.putString("pass", pass);
   } else {
-    prefs.putString("apSsid", ssid);
-    prefs.putString("apPass", pass);
+    // AP fixo e aberto: descarta qualquer SSID/senha antiga salva no NVS.
+    prefs.remove("apSsid");
+    prefs.remove("apPass");
   }
   prefs.end();
 

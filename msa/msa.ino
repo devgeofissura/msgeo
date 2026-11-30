@@ -93,10 +93,7 @@ void setup() {
   String wifiMode = wifiPrefs.getString("mode", "ap");
   String wifiSsid = wifiPrefs.getString("ssid", "");
   String wifiPass = wifiPrefs.getString("pass", "");
-  String apSsid = wifiPrefs.getString("apSsid", MSA_AP_SSID);
-  String apPass = wifiPrefs.getString("apPass", MSA_AP_PASS);
   wifiPrefs.end();
-  if (apSsid.length() == 0) apSsid = MSA_AP_SSID;
 
   bool staOk = false;
   if (wifiMode == "sta" && wifiSsid.length() > 0) {
@@ -119,8 +116,9 @@ void setup() {
 
   if (!staOk) {
     WiFi.mode(WIFI_AP);
-    WiFi.softAP(apSsid.c_str(), apPass.c_str());
-    Serial.print("AP SSID: "); Serial.println(apSsid);
+    WiFi.softAP(MSA_AP_SSID);  // AP aberto: nenhuma senha
+    Serial.print("AP SSID: "); Serial.println(MSA_AP_SSID);
+    Serial.println("AP aberto (sem senha)");
     Serial.print("AP IP: "); Serial.println(WiFi.softAPIP());
   }
 

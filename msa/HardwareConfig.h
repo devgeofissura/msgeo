@@ -4,8 +4,9 @@
 #include <Arduino.h>
 
 static const char* MSA_DEVICE_NAME = "MSA";
-static const char* MSA_AP_SSID     = "MSA-Setup";
-static const char* MSA_AP_PASS     = "msa1234";
+// AP de configuracao: nome fixo e rede aberta (sem senha).
+static const char* MSA_AP_SSID     = "msgeo";
+static const char* MSA_AP_PASS     = "";
 
 static const int8_t   I2C_SDA = 21;
 static const int8_t   I2C_SCL = 22;

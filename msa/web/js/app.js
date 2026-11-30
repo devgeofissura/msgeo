@@ -109,7 +109,7 @@ function applyWifiMode() {
     const el = $(id);
     if (el) el.style.display = isSta ? 'flex' : 'none';
   });
-  ['cfg-wifi-ap-row', 'cfg-wifi-ap-pass-row'].forEach((id) => {
+  ['cfg-wifi-ap-row'].forEach((id) => {
     const el = $(id);
     if (el) el.style.display = isSta ? 'none' : 'flex';
   });
@@ -285,7 +285,6 @@ async function loadWifi() {
     const wifi = await API.get('/api/wifi');
     $('cfg-wifi-mode').value = wifi.mode || 'ap';
     setSsidChoice(wifi.staSsid || '');
-    $('cfg-ap-ssid').value = wifi.apSsid || 'MSA-Setup';
     applyWifiMode();
     setOnline(true);
   } catch (error) {
@@ -340,7 +339,7 @@ async function saveWifi() {
     }
     const payload = mode === 'sta'
       ? { mode, ssid, pass: $('cfg-wifi-pass').value }
-      : { mode, ssid: $('cfg-ap-ssid').value.trim(), pass: $('cfg-ap-pass').value };
+      : { mode: 'ap' };
     await API.post('/api/wifi', payload);
     setStatus('Wi-Fi salvo. Reiniciando...', false);
     setOnline(true);
