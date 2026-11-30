@@ -177,10 +177,25 @@ Executar em ordem e registrar o resultado ao final:
   - EnvironmentAdvisor::fishingAdvice() classifica pressao/tendencia (otimo/bom/dificil/ruim).
   - API /api/sensors expõe fishing.{trend,activity,recommendation}.
   - Web: card de pesca com atividade e recomendacao (cores: ok/warn/crit).
-- MQTT WebSocket: NAO funciona. O handshake WSS nao estabelece (apenas WS: DISCONNECTED, sem WS: CONNECTED).
-  - O verificador Node.js (check-mqtt-externo.js) funciona: wss: true, connack: true, puback: true.
-  - O broker e o Cloudflare Access estao OK; o problema esta na biblioteca arduinoWebSockets do ESP32 com WSS atras do Cloudflare Access.
-  - Hipoteses: biblioteca nao compatível com Cloudflare Access, problema de timing no handshake, ou frames binarios MQTT nao processados pelo servidor via proxy.
+### 2026-11-30 — servidor Windows (PC com ESP32) — teste após restore da biblioteca WebSockets
+
+- Biblioteca arduinoWebSockets 2.6.1 restaurada (arquivos .cpp e .h originais do GitHub).
+- Firmware recompilado e gravado na COM5: `1309520 bytes (99% flash)`, `exit 0`.
+- `.env.mqtt` e `msa/local_secrets.h` (senha 17 chars) presentes.
+
+**Resultado do teste:**
+- Wi-Fi `geoserver` conectado: `Wi-Fi conectado (geoserver). IP: 10.16.217.51`.
+- NTP sincronizado: `2026-11-30T17:18:29-03:00` (OK).
+- Sensores AHT20 + BMP280 OK.
+- **MQTT WebSocket: ainda NAO conecta.** Serial mostra apenas `erro: desconectado`, sem `WS: CONNECTED` nem `CONNACK ok`.
+
+**Conclusão:** mesmo com o Cloudflare Access bypassado para `/device/mqtt` (101 sem headers funciona via Node.js), a biblioteca arduinoWebSockets do ESP32 nao consegue estabelecer o handshake WSS. O problema nao eh mais o Access, mas sim a biblioteca nao ser compatível com o TLS/WebSocket do Cloudflare.
+
+**Proximos passos possíveis:**
+1. Usar biblioteca esp-mqtt-client nativa do ESP-IDF (requer reescrita do MqttService).
+2. Usar biblioteca PsychicMqttClient (wrapper sobre esp-mqtt-client).
+3. Contornar o Cloudflare completamente (conectar direto no Mosquitto na porta interna).
+4. Usar proxy local com cloudflared que injete headers do service token.
 
 ## Mudanca Opção 3 — Desabilitar Cloudflare Access para /device/mqtt
 
