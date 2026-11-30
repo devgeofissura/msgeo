@@ -168,6 +168,20 @@ Executar em ordem e registrar o resultado ao final:
 - Descoberto que o `Client ID` correto vem de `CF_ACCESS_CLIENT_ID`, não do
   UUID informado anteriormente.
 
+### 2026-11-30 — servidor Windows — teste ESP32: Wi-Fi OK, pesca OK, MQTT bloqueado
+
+- Wi-Fi `geoserver` conectado com IP 10.16.217.51 (via DHCP, gateway 10.16.217.93, DNS 10.16.217.93).
+- NTP sincronizado com sucesso.
+- Sensores AHT20 + BMP280 funcionando.
+- Tendencia barometrica para pesca adicionada:
+  - EnvironmentAdvisor::fishingAdvice() classifica pressao/tendencia (otimo/bom/dificil/ruim).
+  - API /api/sensors expõe fishing.{trend,activity,recommendation}.
+  - Web: card de pesca com atividade e recomendacao (cores: ok/warn/crit).
+- MQTT WebSocket: NAO funciona. O handshake WSS nao estabelece (apenas WS: DISCONNECTED, sem WS: CONNECTED).
+  - O verificador Node.js (check-mqtt-externo.js) funciona: wss: true, connack: true, puback: true.
+  - O broker e o Cloudflare Access estao OK; o problema esta na biblioteca arduinoWebSockets do ESP32 com WSS atras do Cloudflare Access.
+  - Hipoteses: biblioteca nao compatível com Cloudflare Access, problema de timing no handshake, ou frames binarios MQTT nao processados pelo servidor via proxy.
+
 ### 2026-11-30 — servidor Windows — `9638b5a`
 
 - Cliente `pro-moda-textil` (id 14) criado com 3 sensores lógicos (41/42/43)

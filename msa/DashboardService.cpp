@@ -256,6 +256,12 @@ void DashboardService::handleSensors() {
   alerts["dry"] = a.dry;
   alerts["fire"] = a.fire;
 
+  JsonObject fishing = doc.createNestedObject("fishing");
+  FishingAdvice f = _envAdvisor ? _envAdvisor->fishingAdvice() : FishingAdvice();
+  fishing["trend"] = f.trend;
+  fishing["activity"] = f.activity;
+  fishing["recommendation"] = f.recommendation;
+
   String json;
   serializeJson(doc, json);
   sendWithCors(200, "application/json", json);

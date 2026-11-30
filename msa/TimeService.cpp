@@ -9,7 +9,6 @@ void TimeService::begin() {
   // NTP via Wi-Fi. Sem internet (modo AP) o modulo fica marcado como nao sincronizado.
   configTime(MSA_TZ_OFFSET_SEC, MSA_TZ_DST_SEC,
              "pool.ntp.org", "time.google.com", "time.cloudflare.com");
-  Serial.println("NTP configurado (America/Sao_Paulo, UTC-3)");
 }
 
 void TimeService::loop() {

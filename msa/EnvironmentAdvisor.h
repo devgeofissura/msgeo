@@ -17,11 +17,19 @@ struct EnvAlerts {
   bool  fire        = false;
 };
 
+// Tendência barométrica aplicada à pesca.
+struct FishingAdvice {
+  const char* trend;       // "subindo", "estavel", "caindo"
+  const char* activity;    // "otimo", "bom", "dificil", "ruim"
+  const char* recommendation;
+};
+
 class EnvironmentAdvisor {
 public:
   void begin(SensorService* sensors, const MsaConfig* cfg);
   void update();
   EnvAlerts alerts() const { return _alerts; }
+  FishingAdvice fishingAdvice() const;
 
 private:
   static const uint8_t TEMP_SAMPLES = 12;

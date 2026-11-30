@@ -130,3 +130,53 @@ void EnvironmentAdvisor::evaluate(const EnvironmentReading& r) {
     }
   }
 }
+
+FishingAdvice EnvironmentAdvisor::fishingAdvice() const {
+  FishingAdvice advice;
+  advice.trend = "estavel";
+  advice.activity = "bom";
+  advice.recommendation = "Pescaria normal.";
+
+  if (!_alerts.trendReady) {
+    advice.trend = "sem dados";
+    advice.activity = "sem dados";
+    advice.recommendation = "Aguardando pressao...";
+    return advice;
+  }
+
+  float trend3h = _alerts.trend3hHpa;
+  float trend30m = _alerts.trend30mHpa;
+  float trend = _alerts.trend30mHpa != 0.0f ? _alerts.trend30mHpa : trend3h;
+
+  if (trend < -0.2f) advice.trend = "caindo";
+  else if (trend > 0.2f) advice.trend = "subindo";
+  else advice.trend = "estavel";
+
+  float pressaoAtual = 1013.0f;
+  if (_pressureCount > 0) {
+    uint8_t newestIdx = (_pressureHead + ENV_TREND_MINUTES - 1) % ENV_TREND_MINUTES;
+    pressaoAtual = _pressureHist[newestIdx];
+  }
+
+  if (pressaoAtual < 1000.0f) {
+    advice.activity = "ruim";
+    advice.recommendation = "Pressao baixa (tempestade). Peixes no fundo; mau momento.";
+  } else if (advice.trend == "caindo") {
+    advice.activity = "otimo";
+    advice.recommendation = "Pressao caindo (chuva/frente). Cenario ideal: frenesi alimentar. Iscas rapidas, areas rasas.";
+  } else if (advice.trend == "estavel" && pressaoAtual >= 1012.0f && pressaoAtual <= 1018.0f) {
+    advice.activity = "bom";
+    advice.recommendation = "Pressao estavel, tempo firme. Peixes ativos. Teste iscas e profundidades.";
+  } else if (advice.trend == "subindo") {
+    advice.activity = "dificil";
+    advice.recommendation = "Pressao subindo (pos-frente). Peixes lentos. Iscas pequenas, naturais, devagar, aguas fundas.";
+  } else if (pressaoAtual < 1012.0f && advice.trend == "caindo") {
+    advice.activity = "otimo";
+    advice.recommendation = "Pressao baixa caindo. Excelente antes da virada do tempo.";
+  } else {
+    advice.activity = "bom";
+    advice.recommendation = "Condicoes razoaveis. Acompanhe a tendencia.";
+  }
+
+  return advice;
+}

@@ -75,6 +75,8 @@ static const char* index_html = R"rawliteral(
             <div class="data-row"><span>30 min</span><strong id="value-trend30m">--</strong></div>
             <div class="data-row"><span>3 h</span><strong id="value-trend3h">--</strong></div>
             <div class="data-row"><span>Temp. 1 min</span><strong id="value-temprise">--</strong></div>
+            <div class="data-row"><span>Pesca</span><strong id="value-fishing-activity">--</strong></div>
+            <div class="data-note" id="value-fishing-rec">--</div>
             <div class="data-note" id="trend-note">Coletando histórico de pressão...</div>
           </article>
           <article class="card">
@@ -675,6 +677,15 @@ async function fetchSensors() {
     $('value-trend3h').textContent = signed(s.alerts && s.alerts.trend3h, 2) + ' hPa';
     $('value-temprise').textContent = signed(s.alerts && s.alerts.tempRise, 2) + ' °C';
     $('trend-note').textContent = (s.alerts && s.alerts.trendReady) ? 'Tendência disponível' : 'Coletando histórico de pressão...';
+    if (s.fishing) {
+      const actEl = $('value-fishing-activity');
+      const recEl = $('value-fishing-rec');
+      if (actEl) {
+        actEl.textContent = s.fishing.activity || '--';
+        actEl.className = 'sensor-tag ' + (s.fishing.activity === 'otimo' ? 'ok' : s.fishing.activity === 'bom' ? 'ok' : s.fishing.activity === 'dificil' ? 'warn' : 'crit');
+      }
+      if (recEl) recEl.textContent = s.fishing.recommendation || '--';
+    }
     $('value-uptime').textContent = uptimeText(s.uptime);
   } catch (error) {
     setOnline(false);

@@ -113,7 +113,6 @@ void MqttService::applyConfig() {
   _pending = true;
 
   if (!_cfg.ativo || !*_cfg.host || !*_cfg.clienteSlug) {
-    Serial.println("MqttService: publicacao desativada");
     return;
   }
 
@@ -158,6 +157,7 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
     case WStype_CONNECTED:
       _wsConnected = true;
       _lastError = "";
+      _wsPingMs = millis();
       sendConnect();
       break;
     case WStype_BIN:
@@ -185,7 +185,7 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
 }
 
 void MqttService::sendConnect() {
-  uint8_t body[512];
+  uint8_t body[128];
   uint8_t* p = body;
 
   appendString(p, "MQTT");
@@ -207,7 +207,7 @@ void MqttService::sendConnect() {
   if (hasUser) appendString(p, _cfg.username);
   if (hasUser && hasPass) appendString(p, _cfg.password);
 
-  uint8_t packet[640];
+  uint8_t packet[256];
   uint8_t* out = packet;
   *out++ = 0x10;
   encodeRemainingLength(out, static_cast<size_t>(p - body));
@@ -229,14 +229,10 @@ void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
       _mqttConnected = true;
       _lastPingMs = millis();
       _lastError = "";
-      Serial.println("MqttService: CONNACK ok");
       if (_pending) publishAll();
     } else {
       _mqttConnected = false;
       _lastError = "connack_" + String(payload[3]);
-      Serial.print("MqttService: CONNACK recusado (");
-      Serial.print(payload[3]);
-      Serial.println(")");
     }
     return;
   }
@@ -250,9 +246,10 @@ bool MqttService::publishField(const char* campo, const char* uuid,
                                const char* unidade, float valor) {
   if (!_mqttConnected || !uuid || !*uuid) return false;
 
-  String topic = String("geofissura/") + _cfg.clienteSlug + "/sensors/" + uuid;
+  char topic[128];
+  snprintf(topic, sizeof(topic), "geofissura/%s/sensors/%s", _cfg.clienteSlug, uuid);
 
-  DynamicJsonDocument doc(512);
+  DynamicJsonDocument doc(384);
   doc["valor"] = static_cast<double>(valor);
   doc["unidade"] = unidade;
   doc["evento_id"] = String("msa-") + String(millis()) + "-" +
@@ -274,13 +271,13 @@ bool MqttService::publishField(const char* campo, const char* uuid,
   String payload;
   serializeJson(doc, payload);
 
-  size_t topicLen = topic.length();
+  size_t topicLen = strlen(topic);
   size_t payloadLen = payload.length();
   if (topicLen > 600 || payloadLen > 600) return false;
 
   uint8_t body[1300];
   uint8_t* p = body;
-  appendString(p, topic.c_str());
+  appendString(p, topic);
   *p++ = static_cast<uint8_t>(_packetId >> 8);
   *p++ = static_cast<uint8_t>(_packetId & 0xFF);
   memcpy(p, payload.c_str(), payloadLen);
