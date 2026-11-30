@@ -22,3 +22,18 @@ que é local (ignorado pelo git) e a fonte única da verdade para:
   registrar o que mudou. Antes de `git commit`, registrar no handoff o que
   foi feito, validado e o que ficou pendente, e incluir essa alteração no
   próprio commit.
+
+## Sincronização automática
+
+No início e no fim de **toda** tarefa neste repositório, sem esperar pedido:
+
+1. Rodar `git fetch origin` e `git status --short --branch`.
+2. Se estiver atrás de `origin/main`, fazer `git pull --ff-only origin main`
+   e registrar a mudança no `HANDOFF.md`.
+3. Se houver alterações locais próprias, atualizar o `HANDOFF.md` com
+   **Feito / Validado / Pendente**, fazer `git add`, commit com mensagem
+   convencional e `git push origin main`.
+4. Nunca usar `--force`, nunca fazer rebase em `main` e nunca incluir
+   `.env*`, `msa/local_secrets.h`, tokens ou senhas.
+5. Se houver divergência entre local e remoto, parar e perguntar ao usuário
+   em vez de descartar trabalho.

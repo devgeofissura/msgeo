@@ -75,6 +75,14 @@ Executar em ordem e registrar o resultado ao final:
 
 ## Histórico
 
+### 2026-11-30 — servidor Windows — automação
+
+- `AGENTS.md` passou a exigir `fetch` + `status` no início e no fim de toda
+  tarefa, `pull --ff-only` quando atrás e commit/push quando houver mudanças
+  locais próprias, sempre com entrada no handoff.
+- Verificação deste momento: `msgeo` e `geofissura` limpos e em sincronia com
+  `origin/main`; nada a puxar ou commitar além desta regra.
+
 ### 2026-11-30 — servidor Windows — `c084a29`
 
 - Handoff criado e regra de leitura/escrita adicionada ao `AGENTS.md`.
