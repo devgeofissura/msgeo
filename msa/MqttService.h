@@ -1,0 +1,82 @@
+#ifndef MQTT_SERVICE_H
+#define MQTT_SERVICE_H
+
+#include <Arduino.h>
+// Desliga mensagens de debug da biblioteca para economizar flash.
+#define NODEBUG_WEBSOCKETS
+#include <WebSocketsClient.h>
+#include "ConfigManager.h"
+#include "SensorService.h"
+#include "TimeService.h"
+
+struct MqttConfig {
+  uint16_t version              = 2;
+  uint8_t  ativo                = 0;
+  char     host[128]            = "mqtt.geofissura.com.br";
+  uint16_t port                 = 443;
+  char     path[64]             = "/device/mqtt";
+  char     accessClientId[128]  = "";
+  char     accessClientSecret[160] = "";
+  char     username[64]         = "gf-device";
+  char     password[128]        = "";
+  char     clienteSlug[64]      = "area-reversa";
+  char     pressaoUuid[48]      = "8aed3df0-0443-4af3-ab37-5a0c9863d1c7";
+  char     temperaturaUuid[48]  = "2e9370c0-3aca-4a76-9913-908ca3c88890";
+  char     umidadeUuid[48]      = "082b346f-d45c-4859-8bb3-af909e886900";
+  char     pressaoUnidade[16]   = "mm";
+  char     temperaturaUnidade[16] = "C";
+  char     umidadeUnidade[16]   = "%";
+};
+
+class MqttService {
+public:
+  MqttService();
+
+  bool begin(ConfigManager* configMgr, SensorService* sensors,
+             const MsaConfig* config, TimeService* timeService);
+  void loop();
+
+  bool saveConfig(const MqttConfig& cfg);
+  MqttConfig config() const { return _cfg; }
+
+  String statusJson() const;
+  String configJson() const;
+
+  bool mqttConnected() const { return _mqttConnected; }
+  uint32_t published() const { return _published; }
+
+private:
+  ConfigManager* _configMgr = nullptr;
+  SensorService* _sensors = nullptr;
+  const MsaConfig* _config = nullptr;
+  TimeService* _time = nullptr;
+
+  WebSocketsClient _ws;
+  MqttConfig _cfg;
+
+  bool _started = false;
+  bool _wsConnected = false;
+  bool _mqttConnected = false;
+  bool _pending = false;
+  uint16_t _packetId = 1;
+  uint32_t _seq = 0;
+  uint32_t _lastPublishMs = 0;
+  uint32_t _lastPingMs = 0;
+  uint32_t _published = 0;
+  uint32_t _acked = 0;
+  String _lastPublish;
+  String _lastError;
+
+  void loadConfig();
+  void applyConfig();
+  void onWsEvent(WStype_t type, uint8_t* payload, size_t length);
+
+  void sendConnect();
+  void sendPing();
+  bool publishAll();
+  bool publishField(const char* campo, const char* uuid,
+                    const char* unidade, float valor);
+  void handleMqttPacket(uint8_t* payload, size_t length);
+};
+
+#endif

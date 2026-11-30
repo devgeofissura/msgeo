@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MSA">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <title>MSA — Sensores Ambientais</title>
+  <link rel="stylesheet" href="/style.css?v=4">
+</head>
+<body>
+  <div class="app">
+    <div class="ticker" id="ticker">
+      <span class="ticker-label">Ambiente:</span>
+      <span class="ticker-text" id="ticker-text">Iniciando leituras...</span>
+    </div>
+
+    <header class="app-header">
+      <div class="logo">MSA</div>
+      <div class="header-center">
+        <h1 class="app-title">Sensores Ambientais</h1>
+        <div class="header-alerts" id="header-alerts"><span class="alert-chip ok">Sem avisos</span></div>
+      </div>
+      <div class="header-actions">
+        <div id="badge-conn" class="badge offline">Desconectado</div>
+        <label class="switch fullscreen-switch">
+          <input type="checkbox" id="fs-toggle">
+          <span class="slider-round"></span>
+        </label>
+        <span class="fs-hint">Tela cheia</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="home">Painel</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="config">Config</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="mqtt">MQTT</button>
+    </nav>
+
+    <section class="panel panel-home active" id="panel-home">
+      <div class="home-wrap">
+        <div class="metrics">
+          <article class="card metric">
+            <div class="card-title">Temperatura <span class="sensor-tag" id="tag-aht">AHT20</span></div>
+            <div class="metric-value"><span id="value-temp">--</span><small>°C</small></div>
+            <div class="metric-foot">BMP280: <span id="value-bmp-temp">--</span> °C</div>
+          </article>
+          <article class="card metric">
+            <div class="card-title">Umidade relativa <span class="sensor-tag" id="tag-aht-hum">AHT20</span></div>
+            <div class="metric-value"><span id="value-hum">--</span><small>%</small></div>
+            <div class="metric-foot">Faixa de conforto: 40–60%</div>
+          </article>
+          <article class="card metric">
+            <div class="card-title">Pressão <span class="sensor-tag" id="tag-bmp">BMP280</span></div>
+            <div class="metric-value"><span id="value-pressure">--</span><small>hPa</small></div>
+            <div class="metric-foot">Leitura há <span id="value-age">--</span></div>
+          </article>
+        </div>
+
+        <div class="home-bottom">
+          <article class="card">
+            <div class="card-title">Tendência barométrica</div>
+            <div class="data-row"><span>30 min</span><strong id="value-trend30m">--</strong></div>
+            <div class="data-row"><span>3 h</span><strong id="value-trend3h">--</strong></div>
+            <div class="data-row"><span>Temp. 1 min</span><strong id="value-temprise">--</strong></div>
+            <div class="data-note" id="trend-note">Coletando histórico de pressão...</div>
+          </article>
+          <article class="card">
+            <div class="card-title">Sistema</div>
+            <div class="data-row"><span>Amostra</span><strong id="value-interval">--</strong></div>
+            <div class="data-row"><span>Heap livre</span><strong id="value-heap">--</strong></div>
+            <div class="data-row"><span>Uptime</span><strong id="value-uptime">--</strong></div>
+            <div class="data-row"><span>Hora (Brasilia)</span><strong id="value-device-time">--</strong></div>
+            <div class="data-row"><span>OLED</span><strong id="value-display">--</strong></div>
+            <div class="data-note">http://msa.local</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-config hidden" id="panel-config">
+      <div class="config-wrap">
+        <div class="card wifi-card">
+          <div class="card-title">Wi-Fi</div>
+          <div class="config-row">
+            <label>Modo</label>
+            <select id="cfg-wifi-mode" class="cfg-select">
+              <option value="ap">Access Point (configuração)</option>
+              <option value="sta">Cliente (conectar à rede)</option>
+            </select>
+          </div>
+          <div class="config-row" id="cfg-wifi-sta-row" style="display:none;">
+            <label for="cfg-wifi-ssid">SSID</label>
+            <select id="cfg-wifi-ssid" class="cfg-select">
+              <option value="">Selecione uma rede...</option>
+              <option value="__custom__">Digitar SSID...</option>
+            </select>
+          </div>
+          <div class="config-row" id="cfg-wifi-scan-row" style="display:none;">
+            <button type="button" class="btn btn-outline btn-block" id="cfg-wifi-scan">Buscar redes</button>
+            <span id="wifi-scan-status" class="cfg-status"></span>
+          </div>
+          <div class="config-row" id="cfg-wifi-custom-row" style="display:none;">
+            <label for="cfg-wifi-custom-ssid">Outro SSID</label>
+            <input type="text" id="cfg-wifi-custom-ssid" class="cfg-input" placeholder="Nome da rede" autocomplete="off">
+          </div>
+          <div class="config-row" id="cfg-wifi-pass-row" style="display:none;">
+            <label for="cfg-wifi-pass">Senha</label><input type="password" id="cfg-wifi-pass" class="cfg-input" placeholder="Senha Wi-Fi" autocomplete="new-password">
+          </div>
+          <div class="config-row" id="cfg-wifi-ap-row">
+            <label>SSID AP</label><input type="text" id="cfg-ap-ssid" class="cfg-input" value="MSA-Setup">
+          </div>
+          <div class="config-row" id="cfg-wifi-ap-pass-row">
+            <label>Senha AP</label><input type="password" id="cfg-ap-pass" class="cfg-input" value="msa1234">
+          </div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-save-wifi">Salvar Wi-Fi</button>
+        </div>
+
+        <div class="card limits-card">
+          <div class="card-title">Leitura e limites</div>
+          <div class="config-row"><label>Intervalo (ms)</label><input type="number" id="cfg-interval" class="cfg-input" min="500" max="60000" step="500"></div>
+          <div class="config-row"><label>Alerta calor (°C)</label><input type="number" id="cfg-hot" class="cfg-input" step="0.5"></div>
+          <div class="config-row"><label>Alerta frio (°C)</label><input type="number" id="cfg-cold" class="cfg-input" step="0.5"></div>
+          <div class="config-row"><label>Ar seco (% UR)</label><input type="number" id="cfg-dry" class="cfg-input" step="1"></div>
+          <div class="config-row"><label>Chuva (% UR)</label><input type="number" id="cfg-rain" class="cfg-input" step="1"></div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-save-limits">Salvar limites</button>
+        </div>
+
+        <div class="card sys-card">
+          <div class="card-title">Sistema</div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-sys-info">Ler status do sistema</button>
+          <div id="cfg-system-info" class="sys-info"></div>
+          <div class="config-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-outline btn-block" id="cfg-restart">Reiniciar MSA</button>
+          </div>
+          <div id="cfg-status" class="cfg-status" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-mqtt hidden" id="panel-mqtt">
+      <div class="config-wrap">
+        <div class="card mqtt-card">
+          <div class="card-title">Publicacao MQTT</div>
+          <div class="config-row">
+            <label for="mqtt-ativo">Publicar leituras</label>
+            <input type="checkbox" id="mqtt-ativo">
+          </div>
+          <div class="config-row"><label for="mqtt-host">Host WSS</label><input type="text" id="mqtt-host" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-port">Porta</label><input type="number" id="mqtt-port" class="cfg-input" min="1" max="65535"></div>
+          <div class="config-row"><label for="mqtt-path">Path</label><input type="text" id="mqtt-path" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-slug">Slug do cliente</label><input type="text" id="mqtt-slug" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-user">Usuario MQTT</label><input type="text" id="mqtt-user" class="cfg-input" autocomplete="off"></div>
+        </div>
+
+        <div class="card mqtt-card">
+          <div class="card-title">Sensores logicos</div>
+          <div class="config-row"><label for="mqtt-pressao-uuid">UUID pressao</label><input type="text" id="mqtt-pressao-uuid" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-pressao-unidade">Unidade pressao</label><input type="text" id="mqtt-pressao-unidade" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-temp-uuid">UUID temperatura</label><input type="text" id="mqtt-temp-uuid" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-temp-unidade">Unidade temperatura</label><input type="text" id="mqtt-temp-unidade" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-umid-uuid">UUID umidade</label><input type="text" id="mqtt-umid-uuid" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-umid-unidade">Unidade umidade</label><input type="text" id="mqtt-umid-unidade" class="cfg-input" autocomplete="off"></div>
+        </div>
+
+        <div class="card mqtt-card">
+          <div class="card-title">Cloudflare Access</div>
+          <div class="config-row"><label for="mqtt-access-id">Client ID</label><input type="password" id="mqtt-access-id" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="config-row"><label for="mqtt-access-secret">Client Secret</label><input type="password" id="mqtt-access-secret" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="config-row"><label for="mqtt-password">Senha MQTT</label><input type="password" id="mqtt-password" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="data-note">Campos em branco mantem o valor salvo. Nada e exibido ou enviado de volta ao browser.</div>
+          <button type="button" class="btn btn-outline btn-block" id="mqtt-save">Salvar MQTT</button>
+          <div id="mqtt-msg" class="cfg-status" role="status"></div>
+        </div>
+
+        <div class="card mqtt-card">
+          <div class="card-title">Status</div>
+          <button type="button" class="btn btn-outline btn-block" id="mqtt-refresh">Atualizar status</button>
+          <pre id="mqtt-status" class="sys-info">--</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js?v=4"></script>
+</body>
+</html>
