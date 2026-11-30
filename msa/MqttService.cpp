@@ -213,14 +213,7 @@ void MqttService::sendConnect() {
   memcpy(out, body, static_cast<size_t>(p - body));
   out += static_cast<size_t>(p - body);
 
-  Serial.print("WS: CONNECT bytes: ");
-  for(size_t i = 0; i < (size_t)(out - packet); i++) {
-    if(packet[i] < 0x10) Serial.print('0');
-    Serial.print(packet[i], HEX);
-    Serial.print(' ');
-  }
-  Serial.println();
-
+  delay(300);
   bool ok = _ws.sendBIN(packet, static_cast<size_t>(out - packet));
   Serial.print("WS: CONNECT enviado, ok=");
   Serial.println(ok ? "true" : "false");
