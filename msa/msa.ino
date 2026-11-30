@@ -29,6 +29,45 @@ unsigned long lastWifiLostMs = 0;
 bool wifiWasConnected = false;
 bool wifiFallbackAp = false;
 
+// Configuracao MQTT enviada pelo script local via serial (segredos nunca
+// impressos e nunca versionados).
+static MqttConfig cfgSerial;
+static bool cfgSerialCarregada = false;
+
+static MqttConfig& cfgSerialAtual() {
+  if (!cfgSerialCarregada) {
+    cfgSerial = mqttService.config();
+    cfgSerialCarregada = true;
+  }
+  return cfgSerial;
+}
+
+static bool readSerialLine(char* dest, size_t size) {
+  size_t n = 0;
+  const uint32_t t0 = millis();
+  while (millis() - t0 < 4000) {
+    while (Serial.available()) {
+      const char c = static_cast<char>(Serial.read());
+      if (c == '\n' || c == '\r') {
+        if (n == 0) continue;
+        dest[n] = '\0';
+        return true;
+      }
+      if (n + 1 < size) dest[n++] = c;
+    }
+    delay(5);
+  }
+  dest[0] = '\0';
+  return false;
+}
+
+static void setCfgField(char* dest, size_t size, char label) {
+  const bool ok = readSerialLine(dest, size);
+  Serial.print("CFG ");
+  Serial.print(label);
+  Serial.println(ok ? " ok" : " falhou");
+}
+
 static void printResetReason(esp_reset_reason_t reason) {
   Serial.print("Reset anterior: ");
   Serial.print(static_cast<int>(reason));
@@ -259,6 +298,7 @@ void setup() {
   Serial.println("  i = status e dispositivos I2C");
   Serial.println("  t = hora do dispositivo (NTP, Brasilia UTC-3)");
   Serial.println("  q = status MQTT (conexao, publicacoes, acks)");
+  Serial.println("  A/B/P/S/1/2/3/W = configurar MQTT via serial");
   Serial.println("  r = reiniciar");
   Serial.println();
 }
@@ -289,6 +329,39 @@ void loop() {
       case 'q':
         Serial.print("MQTT: ");
         Serial.println(mqttService.configJson());
+        break;
+      case 'A':
+        setCfgField(cfgSerialAtual().accessClientId,
+                    sizeof(cfgSerial.accessClientId), 'A');
+        break;
+      case 'B':
+        setCfgField(cfgSerialAtual().accessClientSecret,
+                    sizeof(cfgSerial.accessClientSecret), 'B');
+        break;
+      case 'P':
+        setCfgField(cfgSerialAtual().password,
+                    sizeof(cfgSerial.password), 'P');
+        break;
+      case 'S':
+        setCfgField(cfgSerialAtual().clienteSlug,
+                    sizeof(cfgSerial.clienteSlug), 'S');
+        break;
+      case '1':
+        setCfgField(cfgSerialAtual().pressaoUuid,
+                    sizeof(cfgSerial.pressaoUuid), '1');
+        break;
+      case '2':
+        setCfgField(cfgSerialAtual().temperaturaUuid,
+                    sizeof(cfgSerial.temperaturaUuid), '2');
+        break;
+      case '3':
+        setCfgField(cfgSerialAtual().umidadeUuid,
+                    sizeof(cfgSerial.umidadeUuid), '3');
+        break;
+      case 'W':
+        Serial.println(mqttService.saveConfig(cfgSerialAtual())
+                           ? "CFG MQTT SALVA" : "CFG MQTT FALHOU");
+        cfgSerialCarregada = false;
         break;
       case 'i': {
         EnvironmentReading r = sensorService.reading();
