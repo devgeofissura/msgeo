@@ -129,7 +129,9 @@ void MqttService::applyConfig() {
   }
   _ws.setExtraHeaders(headers.c_str());
   _ws.setReconnectInterval(5000);
+  _ws.setInsecure();
 
+  delay(2000);
   _ws.beginSSL(_cfg.host, _cfg.port, _cfg.path, nullptr, "mqtt");
 }
 
@@ -146,7 +148,7 @@ void MqttService::loop() {
     uint32_t interval = _config ? _config->readIntervalMs : 2000;
     if (interval < 500) interval = 500;
     if (now - _lastPublishMs >= interval) {
-      _lastPublishMs = now;
+      _lastPublishMs = interval;
       publishAll();
     }
   }
@@ -157,7 +159,7 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
     case WStype_CONNECTED:
       _wsConnected = true;
       _lastError = "";
-      _wsPingMs = millis();
+      Serial.println("WS: CONNECTED");
       sendConnect();
       break;
     case WStype_BIN:
@@ -167,9 +169,13 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       _wsConnected = false;
       _mqttConnected = false;
       _lastError = payload && length ? String(reinterpret_cast<char*>(payload)) : String("desconectado");
+      Serial.print("WS: DISCONNECTED (");
+      Serial.print(_lastError);
+      Serial.println(")");
       break;
     case WStype_ERROR:
       _lastError = "erro_websocket";
+      Serial.println("WS: ERROR");
       break;
     default:
       break;
@@ -177,7 +183,8 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
 }
 
 void MqttService::sendConnect() {
-  uint8_t body[128];
+  Serial.println("WS: enviando MQTT CONNECT...");
+  uint8_t body[256];
   uint8_t* p = body;
 
   appendString(p, "MQTT");
@@ -206,7 +213,17 @@ void MqttService::sendConnect() {
   memcpy(out, body, static_cast<size_t>(p - body));
   out += static_cast<size_t>(p - body);
 
-  _ws.sendBIN(packet, static_cast<size_t>(out - packet));
+  Serial.print("WS: CONNECT bytes: ");
+  for(size_t i = 0; i < (size_t)(out - packet); i++) {
+    if(packet[i] < 0x10) Serial.print('0');
+    Serial.print(packet[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
+
+  bool ok = _ws.sendBIN(packet, static_cast<size_t>(out - packet));
+  Serial.print("WS: CONNECT enviado, ok=");
+  Serial.println(ok ? "true" : "false");
 }
 
 void MqttService::sendPing() {
@@ -216,20 +233,29 @@ void MqttService::sendPing() {
 }
 
 void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
+  Serial.print("WS: BIN recebido, tipo=0x");
+  Serial.print(payload[0], HEX);
+  Serial.print(", len=");
+  Serial.println(length);
+
   if (length >= 4 && payload[0] == 0x20) {
     if (payload[3] == 0x00) {
       _mqttConnected = true;
       _lastPingMs = millis();
       _lastError = "";
+      Serial.println("WS: CONNACK ok");
       if (_pending) publishAll();
     } else {
       _mqttConnected = false;
       _lastError = "connack_" + String(payload[3]);
+      Serial.print("WS: CONNACK recusado, codigo=");
+      Serial.println(payload[3]);
     }
     return;
   }
   if (length >= 2 && payload[0] == 0x40) {
     _acked++;
+    Serial.println("WS: PUBACK recebido");
     return;
   }
 }
