@@ -80,6 +80,19 @@ Executar em ordem e registrar o resultado ao final:
 - Nesta máquina `WIFI_GEOSERVER_PASS` está vazio e `msa/local_secrets.h` não
   existe; na outra máquina a senha de 17 caracteres já foi sincronizada.
 
+### 2026-11-30 — servidor Windows — pull do handoff
+
+- `git pull --ff-only origin main`: `bd2254b..01be69e`, traz `HANDOFF.md`,
+  `scripts/check-mqtt-externo.js` e `AGENTS.md` atualizado (regras de
+  sincronização automática). Árvore limpa, sem alterações locais.
+- Nenhuma alteração de código feita nesta sessão; o firmware continua em
+  `bd2254b` no histórico.
+- Próximo passo concreto: a outra máquina executar o checklist de 9 etapas
+  do `HANDOFF.md` (sincronizar, trazer `.env.mqtt`, gerar
+  `msa/local_secrets.h`, compilar/gravar, aplicar config serial,
+  ativar publicação, validar `q`/OLED, validar com
+  `node scripts/check-mqtt-externo.js`, registrar aqui).
+
 ## Histórico
 
 ### 2026-11-30 — servidor Windows — verificador no repo
