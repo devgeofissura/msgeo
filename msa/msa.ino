@@ -46,39 +46,39 @@ static void printResetReason(esp_reset_reason_t reason) {
 // A senha vem de msa/local_secrets.h (arquivo local, nao versionado).
 static bool connectGeoServerWiFi() {
   DisplayService::addBootNotice("TENTANDO GEOSERVER");
-  if (strlen(MSA_GEO_WIFI_PASS) == 0) {
+  const size_t passLen = strlen(MSA_GEO_WIFI_PASS);
+  // Nunca imprime a senha: apenas o tamanho, para diagnosticar o arquivo local.
+  Serial.print("geoserver: tamanho da senha local = ");
+  Serial.println(passLen);
+  if (passLen == 0) {
     Serial.println("geoserver: senha local nao configurada (local_secrets.h)");
     DisplayService::addBootNotice("GEOSERVER SEM SENHA");
     return false;
   }
 
-  WiFi.mode(WIFI_STA);
-  Serial.print("Procurando rede "); Serial.println(MSA_GEO_WIFI_SSID);
-  const int networks = WiFi.scanNetworks();
-  bool found = false;
-  for (int i = 0; i < networks; ++i) {
-    if (WiFi.SSID(i) == MSA_GEO_WIFI_SSID) { found = true; break; }
-  }
-  WiFi.scanDelete();
-  if (!found) {
-    Serial.println("geoserver nao encontrada");
-    DisplayService::addBootNotice("GEOSERVER AUSENTE");
-    return false;
-  }
+  // Cancela a tentativa anterior: sem isso o IDF recusa a troca de config
+  // ("sta is connecting, cannot set config").
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(true, false, 1000);
+  delay(100);
 
-  Serial.println("geoserver encontrada; conectando");
+  // Conexao direta ao SSID: funciona mesmo com SSID oculto (o scan nao o ve).
+  WiFi.mode(WIFI_STA);
+  Serial.print("Conectando em "); Serial.println(MSA_GEO_WIFI_SSID);
   WiFi.begin(MSA_GEO_WIFI_SSID, MSA_GEO_WIFI_PASS);
   const uint32_t t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 12000) {
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
     delay(250);
     Serial.print(".");
   }
   Serial.println();
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Falha ao conectar em geoserver");
+    Serial.print("Falha ao conectar em geoserver (WiFi.status=");
+    Serial.print(WiFi.status()); Serial.println(")");
     DisplayService::addBootNotice("GEOSERVER FALHOU");
     return false;
   }
+  WiFi.setAutoReconnect(true);
   DisplayService::addBootNotice("GEOSERVER OK");
   Serial.print("Wi-Fi conectado (geoserver). IP: ");
   Serial.println(WiFi.localIP());
@@ -158,7 +158,8 @@ void setup() {
       Serial.print("Wi-Fi conectado. IP: "); Serial.println(WiFi.localIP());
     } else {
       DisplayService::addBootNotice("CFG FALHOU");
-      Serial.println("Falha ao conectar no Wi-Fi configurado - tentando geoserver");
+      Serial.print("Falha ao conectar no Wi-Fi configurado (WiFi.status=");
+      Serial.print(WiFi.status()); Serial.println(") - tentando geoserver");
     }
   } else {
     DisplayService::addBootNotice("SEM CFG CLIENTE");

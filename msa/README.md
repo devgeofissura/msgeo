@@ -71,7 +71,10 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
   Se nenhuma conexão der certo, o firmware volta automaticamente para o AP.
   A sequência completa aparece na linha de avisos do OLED nos primeiros
   segundos após o boot (`CFG:...`, `CFG FALHOU`, `TENTANDO GEOSERVER`,
-  `GEOSERVER OK/AUSENTE/FALHOU`, `AP MSGEO ABERTO`), 3 s por aviso.
+  `GEOSERVER OK/SEM SENHA/FALHOU`, `AP MSGEO ABERTO`), 3 s por aviso.
+  A conexão com `geoserver` é direta ao SSID, então funciona com SSID oculto.
+  No serial (115200) são impressos apenas o tamanho da senha local e o
+  `WiFi.status()` em caso de falha — nunca a senha.
 - STA: configure SSID/senha em `/api/wifi` ou na aba Config do dashboard;
   ao selecionar o modo cliente, a aba Config busca e lista as redes próximas em
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.
