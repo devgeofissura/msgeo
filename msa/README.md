@@ -75,6 +75,10 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
   A conexão com `geoserver` é direta ao SSID, então funciona com SSID oculto.
   No serial (115200) são impressos apenas o tamanho da senha local e o
   `WiFi.status()` em caso de falha — nunca a senha.
+- No OLED: o canto superior direito mostra `AP`/`STA` e `M+`/`M-` (MQTT
+  conectado/desconectado); a linha dos sensores termina com `P<n>`, o número
+  de publicações MQTT enviadas. O comando serial `q` mostra conexão,
+  publicações, acks e último erro.
 - STA: configure SSID/senha em `/api/wifi` ou na aba Config do dashboard;
   ao selecionar o modo cliente, a aba Config busca e lista as redes próximas em
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.

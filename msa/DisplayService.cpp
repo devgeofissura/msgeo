@@ -7,6 +7,8 @@ static const uint32_t DISPLAY_REFRESH_MS = 1000;
 static char    bootNotices[6][22];
 static uint8_t bootNoticeCount = 0;
 static uint32_t bootNoticeStart = 0;
+static bool     mqttConnectedNow = false;
+static uint32_t mqttPublishedNow = 0;
 
 void DisplayService::addBootNotice(const char* text) {
   if (text == nullptr || bootNoticeCount >= 6) return;
@@ -19,6 +21,11 @@ void DisplayService::setRuntimeNotice(const char* text) {
   bootNoticeCount = 0;
   addBootNotice(text);
   bootNoticeStart = millis();
+}
+
+void DisplayService::setMqttStatus(bool connected, uint32_t published) {
+  mqttConnectedNow = connected;
+  mqttPublishedNow = published;
 }
 
 bool DisplayService::i2cAlive(uint8_t addr) {
@@ -96,8 +103,10 @@ void DisplayService::render() {
   _display->setTextSize(1);
   _display->setCursor(0, 0);
   _display->print(F("MSA"));
-  _display->setCursor(96, 0);
+  _display->setCursor(88, 0);
   _display->print(WiFi.getMode() == WIFI_AP ? F("AP") : F("STA"));
+  _display->setCursor(108, 0);
+  _display->print(mqttConnectedNow ? F("M+") : F("M-"));
   _display->drawFastHLine(0, 11, OLED_WIDTH, SSD1306_WHITE);
 
   _display->setTextSize(2);
@@ -119,7 +128,8 @@ void DisplayService::render() {
   }
 
   _display->setCursor(0, 47);
-  snprintf(line, sizeof(line), "AHT %s  BMP %s", r.ahtOk ? "ok" : "--", r.bmpOk ? "ok" : "--");
+  snprintf(line, sizeof(line), "AHT %s BMP %s P%u",
+           r.ahtOk ? "ok" : "--", r.bmpOk ? "ok" : "--", mqttPublishedNow);
   _display->print(line);
 
   _display->setCursor(0, 57);

@@ -258,6 +258,7 @@ void setup() {
   Serial.println("  m = ler ambiente (temp/umid/pressao/avisos)");
   Serial.println("  i = status e dispositivos I2C");
   Serial.println("  t = hora do dispositivo (NTP, Brasilia UTC-3)");
+  Serial.println("  q = status MQTT (conexao, publicacoes, acks)");
   Serial.println("  r = reiniciar");
   Serial.println();
 }
@@ -269,6 +270,8 @@ void loop() {
   mqttService.loop();
   sensorService.update();
   envAdvisor.update();
+  DisplayService::setMqttStatus(mqttService.mqttConnected(),
+                                mqttService.published());
   display.update();
 
   if (Serial.available()) {
@@ -282,6 +285,10 @@ void loop() {
         Serial.println(timeService.synced() ? timeService.isoLocal() : "NTP nao sincronizado");
         Serial.print("Hora UTC: ");
         Serial.println(timeService.synced() ? timeService.isoUtc() : "--");
+        break;
+      case 'q':
+        Serial.print("MQTT: ");
+        Serial.println(mqttService.configJson());
         break;
       case 'i': {
         EnvironmentReading r = sensorService.reading();
@@ -325,7 +332,11 @@ void loop() {
       Serial.print("[saude] heap="); Serial.print(ESP.getFreeHeap());
       Serial.print(" minHeap="); Serial.print(ESP.getMinFreeHeap());
       Serial.print(" clientesWiFi=");
-      Serial.println(WiFi.getMode() == WIFI_AP ? WiFi.softAPgetStationNum() : 0);
+      Serial.print(WiFi.getMode() == WIFI_AP ? WiFi.softAPgetStationNum() : 0);
+      Serial.print(" mqttConectado=");
+      Serial.print(mqttService.mqttConnected() ? 1 : 0);
+      Serial.print(" mqttPublicacoes=");
+      Serial.println(mqttService.published());
     }
   }
 }
