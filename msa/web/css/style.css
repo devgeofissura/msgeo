@@ -195,6 +195,8 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 }
 .cfg-status { min-height: calc(var(--u) * 2); font-size: max(12px, calc(var(--u) * 1.25)); color: #9fe3b2; }
 .cfg-status.error { color: #ffb3b3; }
+.sys-info.ok { color: #9fe3b2; border-color: #2fa76a; }
+.sys-info.error { color: #ffb3b3; border-color: #d64553; }
 
 @media (min-width: 640px) {
   .app-header { gap: var(--gap); }

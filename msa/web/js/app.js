@@ -304,6 +304,13 @@ async function fetchSystemInfo() {
         ? info.deviceTime + (info.ntpSynced ? '' : ' (sem NTP)')
         : '--';
     }
+    const wifiEl = $('value-wifi-ssid');
+    if (wifiEl) {
+      const modo = info.wifiMode || 'ap';
+      const ssid = info.staSsid || '';
+      wifiEl.textContent = modo === 'sta' && ssid ? ssid : 'AP msgeo';
+      wifiEl.className = (modo === 'sta' && ssid) ? 'sensor-tag ok' : 'sensor-tag fail';
+    }
     setOnline(true);
   } catch (error) {
     setOnline(false);
@@ -382,9 +389,19 @@ function renderMqttStatus(status) {
   if (!box) return;
   if (!status) {
     box.textContent = '--';
+    box.className = 'sys-info';
     return;
   }
-  box.textContent = JSON.stringify(status, null, 2);
+  const ok = status.wsConectado && status.mqttConectado;
+  box.className = 'sys-info ' + (ok ? 'ok' : 'error');
+  const pub = Number(status.publicacoes || 0);
+  const ack = Number(status.acks || 0);
+  box.textContent =
+    'MQTT: ' + (ok ? 'conectado' : 'desconectado') + '\n' +
+    'WebSocket: ' + (status.wsConectado ? 'sim' : 'nao') + '\n' +
+    'Publicacoes: ' + pub + '\n' +
+    'Acks: ' + ack + '\n' +
+    (status.erro ? 'Erro: ' + status.erro : '');
 }
 
 async function refreshMqttStatus() {

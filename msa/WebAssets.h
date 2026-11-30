@@ -79,6 +79,7 @@ static const char* index_html = R"rawliteral(
           </article>
           <article class="card">
             <div class="card-title">Sistema</div>
+            <div class="data-row"><span>Rede conectada</span><strong id="value-wifi-ssid">--</strong></div>
             <div class="data-row"><span>Amostra</span><strong id="value-interval">--</strong></div>
             <div class="data-row"><span>Heap livre</span><strong id="value-heap">--</strong></div>
             <div class="data-row"><span>Uptime</span><strong id="value-uptime">--</strong></div>
@@ -394,6 +395,8 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 }
 .cfg-status { min-height: calc(var(--u) * 2); font-size: max(12px, calc(var(--u) * 1.25)); color: #9fe3b2; }
 .cfg-status.error { color: #ffb3b3; }
+.sys-info.ok { color: #9fe3b2; border-color: #2fa76a; }
+.sys-info.error { color: #ffb3b3; border-color: #d64553; }
 
 @media (min-width: 640px) {
   .app-header { gap: var(--gap); }
@@ -717,6 +720,13 @@ async function fetchSystemInfo() {
         ? info.deviceTime + (info.ntpSynced ? '' : ' (sem NTP)')
         : '--';
     }
+    const wifiEl = $('value-wifi-ssid');
+    if (wifiEl) {
+      const modo = info.wifiMode || 'ap';
+      const ssid = info.staSsid || '';
+      wifiEl.textContent = modo === 'sta' && ssid ? ssid : 'AP msgeo';
+      wifiEl.className = (modo === 'sta' && ssid) ? 'sensor-tag ok' : 'sensor-tag fail';
+    }
     setOnline(true);
   } catch (error) {
     setOnline(false);
@@ -795,9 +805,19 @@ function renderMqttStatus(status) {
   if (!box) return;
   if (!status) {
     box.textContent = '--';
+    box.className = 'sys-info';
     return;
   }
-  box.textContent = JSON.stringify(status, null, 2);
+  const ok = status.wsConectado && status.mqttConectado;
+  box.className = 'sys-info ' + (ok ? 'ok' : 'error');
+  const pub = Number(status.publicacoes || 0);
+  const ack = Number(status.acks || 0);
+  box.textContent =
+    'MQTT: ' + (ok ? 'conectado' : 'desconectado') + '\n' +
+    'WebSocket: ' + (status.wsConectado ? 'sim' : 'nao') + '\n' +
+    'Publicacoes: ' + pub + '\n' +
+    'Acks: ' + ack + '\n' +
+    (status.erro ? 'Erro: ' + status.erro : '');
 }
 
 async function refreshMqttStatus() {

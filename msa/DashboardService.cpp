@@ -422,6 +422,9 @@ void DashboardService::handleSystemInfo() {
   doc["minHeap"] = ESP.getMinFreeHeap();
   doc["wifiClients"] = WiFi.getMode() == WIFI_AP ? WiFi.softAPgetStationNum() : 0;
   doc["wifiMode"] = WiFi.getMode() == WIFI_AP ? "ap" : "sta";
+  doc["staSsid"] = (WiFi.getMode() == WIFI_STA && WiFi.status() == WL_CONNECTED)
+                       ? WiFi.SSID()
+                       : "";
   doc["display"] = _display && _display->available();
   if (_time) {
     doc["deviceTime"] = _time->isoLocal();
