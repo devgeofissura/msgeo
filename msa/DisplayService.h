@@ -12,6 +12,9 @@ public:
   bool begin(SensorService* sensors, EnvironmentAdvisor* advisor, const MsaConfig* cfg);
   void update();
 
+  // Avisos da sequencia de Wi-Fi no boot, exibidos na linha de avisos do OLED.
+  static void addBootNotice(const char* text);
+
   bool available() const { return _display != nullptr; }
   uint8_t address() const { return _address; }
 

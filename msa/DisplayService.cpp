@@ -3,6 +3,18 @@
 
 static const uint32_t DISPLAY_REFRESH_MS = 1000;
 
+// Fila de avisos do boot: rede configurada -> geoserver -> AP msgeo.
+static char    bootNotices[6][22];
+static uint8_t bootNoticeCount = 0;
+static uint32_t bootNoticeStart = 0;
+
+void DisplayService::addBootNotice(const char* text) {
+  if (text == nullptr || bootNoticeCount >= 6) return;
+  strncpy(bootNotices[bootNoticeCount], text, 21);
+  bootNotices[bootNoticeCount][21] = '\0';
+  ++bootNoticeCount;
+}
+
 bool DisplayService::i2cAlive(uint8_t addr) {
   Wire.beginTransmission(addr);
   return Wire.endTransmission() == 0;
@@ -45,6 +57,7 @@ bool DisplayService::begin(SensorService* sensors, EnvironmentAdvisor* advisor, 
   Serial.print("OLED SSD1306 em 0x");
   if (_address < 16) Serial.print('0');
   Serial.println(_address, HEX);
+  bootNoticeStart = millis();
   return true;
 }
 
@@ -104,8 +117,15 @@ void DisplayService::render() {
   _display->print(line);
 
   _display->setCursor(0, 57);
-  if (alert.length() > 21) alert = alert.substring(0, 21);
-  _display->print(alert);
+  const uint32_t noticeElapsed = millis() - bootNoticeStart;
+  const uint8_t noticeIndex = noticeElapsed / 3000;
+  if (bootNoticeCount > 0 && noticeIndex < bootNoticeCount) {
+    // Avisos do boot aparecem em sequencia, 3 s cada, na linha de avisos.
+    _display->print(bootNotices[noticeIndex]);
+  } else {
+    if (alert.length() > 21) alert = alert.substring(0, 21);
+    _display->print(alert);
+  }
 
   _display->display();
 }

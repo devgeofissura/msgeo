@@ -69,6 +69,9 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
   versionado): crie-o com `#define MSA_GEO_WIFI_PASS "<senha>"`. Sem esse
   arquivo, o firmware pula a tentativa e sobe o AP `msgeo` direto.
   Se nenhuma conexão der certo, o firmware volta automaticamente para o AP.
+  A sequência completa aparece na linha de avisos do OLED nos primeiros
+  segundos após o boot (`CFG:...`, `CFG FALHOU`, `TENTANDO GEOSERVER`,
+  `GEOSERVER OK/AUSENTE/FALHOU`, `AP MSGEO ABERTO`), 3 s por aviso.
 - STA: configure SSID/senha em `/api/wifi` ou na aba Config do dashboard;
   ao selecionar o modo cliente, a aba Config busca e lista as redes próximas em
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.

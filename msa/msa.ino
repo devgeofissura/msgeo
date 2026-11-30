@@ -45,8 +45,10 @@ static void printResetReason(esp_reset_reason_t reason) {
 // Tenta a rede fixa "geoserver" antes de cair no AP de configuracao.
 // A senha vem de msa/local_secrets.h (arquivo local, nao versionado).
 static bool connectGeoServerWiFi() {
+  DisplayService::addBootNotice("TENTANDO GEOSERVER");
   if (strlen(MSA_GEO_WIFI_PASS) == 0) {
     Serial.println("geoserver: senha local nao configurada (local_secrets.h)");
+    DisplayService::addBootNotice("GEOSERVER SEM SENHA");
     return false;
   }
 
@@ -60,6 +62,7 @@ static bool connectGeoServerWiFi() {
   WiFi.scanDelete();
   if (!found) {
     Serial.println("geoserver nao encontrada");
+    DisplayService::addBootNotice("GEOSERVER AUSENTE");
     return false;
   }
 
@@ -73,8 +76,10 @@ static bool connectGeoServerWiFi() {
   Serial.println();
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Falha ao conectar em geoserver");
+    DisplayService::addBootNotice("GEOSERVER FALHOU");
     return false;
   }
+  DisplayService::addBootNotice("GEOSERVER OK");
   Serial.print("Wi-Fi conectado (geoserver). IP: ");
   Serial.println(WiFi.localIP());
   return true;
@@ -135,6 +140,9 @@ void setup() {
 
   bool staOk = false;
   if (wifiMode == "sta" && wifiSsid.length() > 0) {
+    char notice[22];
+    snprintf(notice, sizeof(notice), "CFG: %.14s", wifiSsid.c_str());
+    DisplayService::addBootNotice(notice);
     WiFi.mode(WIFI_STA);
     WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
     Serial.print("Wi-Fi STA conectando: "); Serial.println(wifiSsid);
@@ -146,10 +154,14 @@ void setup() {
     Serial.println();
     staOk = WiFi.status() == WL_CONNECTED;
     if (staOk) {
+      DisplayService::addBootNotice("WIFI CFG OK");
       Serial.print("Wi-Fi conectado. IP: "); Serial.println(WiFi.localIP());
     } else {
+      DisplayService::addBootNotice("CFG FALHOU");
       Serial.println("Falha ao conectar no Wi-Fi configurado - tentando geoserver");
     }
+  } else {
+    DisplayService::addBootNotice("SEM CFG CLIENTE");
   }
 
   // Sem configuracao cliente (ou falha nela), tenta a rede geoserver antes do AP.
@@ -160,6 +172,7 @@ void setup() {
   if (!staOk) {
     WiFi.mode(WIFI_AP);
     WiFi.softAP(MSA_AP_SSID);  // AP aberto: nenhuma senha
+    DisplayService::addBootNotice("AP MSGEO ABERTO");
     Serial.print("AP SSID: "); Serial.println(MSA_AP_SSID);
     Serial.println("AP aberto (sem senha)");
     Serial.print("AP IP: "); Serial.println(WiFi.softAPIP());
