@@ -17,7 +17,8 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
 ## Estado atual
 
 - **Atualizado em:** 2026-11-30 (servidor Windows, `E:\dev`)
-- **Commit:** `bd2254b` (`main` igual a `origin/main`, árvore limpa)
+- **Commit:** `c084a29` (`main` igual a `origin/main`, árvore limpa); firmware
+  em `bd2254b`.
 - **Firmware:** compila com `1303728` bytes de flash (99%) e `55968` de RAM
   (17%); `exit 0`. FQBN `esp32:esp32:esp32`.
 - **Serviços no servidor:** Mosquitto, `MQTT Sensor Writer` e `cloudflared`
@@ -27,10 +28,36 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
   `sensor_id: 42`; `sensor-writer.log` mostrou `status inserted`.
 - **Configuração local:** `.env.mqtt` na raiz, ignorado pelo git, copiado
   manualmente entre máquinas. Não versionar.
-- **Pendente na outra máquina:** gravar `bd2254b` no ESP32; rodar
-  `scripts/apply-mqtt-serial.ps1` com o aparelho na serial; marcar
-  **Publicar leituras** no painel se o chip estiver zerado; validar serial
-  `q` (`wsConectado`, `mqttConectado`, `publicacoes`) e OLED `M+`/`P<n>`.
+
+## Próximos passos na outra máquina
+
+Executar em ordem e registrar o resultado ao final:
+
+1. **Pull do firmware:** `git pull origin main` — chegar em `c084a29` (o
+   firmware com MQTT/NTP é `bd2254b`).
+2. **Trazer a config local:** copiar `.env.mqtt` para a raiz do repo nesta
+   máquina (o git não traz; não commitar).
+3. **Wi-Fi `geoserver`:** com `WIFI_GEOSERVER_PASS` preenchido no `.env.mqtt`,
+   rodar `powershell -ExecutionPolicy RemoteSigned -File
+   scripts/sync-local-secrets.ps1` e conferir que `msa/local_secrets.h`
+   existe. A senha tem 17 caracteres e nunca deve ser exibida.
+4. **Compilar e gravar:** FQBN `esp32:esp32:esp32`, sketch `msa/msa.ino`,
+   libs ArduinoJson 6.21.5 / WebSockets 2.6.1 / AHTX0 2.0.6 / BMP280 3.0.0 /
+   SSD1306 2.5.17 / GFX 1.13.0. Detectar a COM na hora.
+5. **Aplicar a config no ESP32:** com o aparelho na serial,
+   `$env:MSA_SERIAL_PORT='COMx'; powershell -ExecutionPolicy RemoteSigned
+   -File scripts/apply-mqtt-serial.ps1`. Esperar `CFG MQTT SALVA`.
+6. **Ativar publicação:** marcar **Publicar leituras** no painel se o chip
+   estiver zerado — o script serial não seta `ativo=1`.
+7. **Validar no aparelho:** serial `q` com `wsConectado: true`,
+   `mqttConectado: true` e `publicacoes` aumentando; serial `t` com Brasília
+   e UTC; OLED com `M+` e `P<n>`.
+8. **Validar no servidor:** rodar `node check-mqtt-externo.js` em `mqtt-web`
+   e conferir `sensor-writer.log` (`inserted` / `duplicate` / `skipped`).
+   Se `mqtt-web/.env` não existir nesta máquina, rodar o check no servidor
+   Windows, que já tem as credenciais.
+9. **Registrar aqui:** acrescentar entrada em Histórico com o que foi feito,
+   validado e o que ficou pendente, e incluir no commit.
 
 ## Armadilhas já descobertas
 
@@ -47,6 +74,11 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
   existe; na outra máquina a senha de 17 caracteres já foi sincronizada.
 
 ## Histórico
+
+### 2026-11-30 — servidor Windows — `c084a29`
+
+- Handoff criado e regra de leitura/escrita adicionada ao `AGENTS.md`.
+- Checklist completo das 9 etapas da outra máquina incluído acima.
 
 ### 2026-11-30 — servidor Windows — `bd2254b`
 
