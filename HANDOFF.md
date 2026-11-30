@@ -182,6 +182,74 @@ Executar em ordem e registrar o resultado ao final:
   - O broker e o Cloudflare Access estao OK; o problema esta na biblioteca arduinoWebSockets do ESP32 com WSS atras do Cloudflare Access.
   - Hipoteses: biblioteca nao compatível com Cloudflare Access, problema de timing no handshake, ou frames binarios MQTT nao processados pelo servidor via proxy.
 
+## Mudanca Opção 3 — Desabilitar Cloudflare Access para /device/mqtt
+
+### Problema
+A biblioteca arduinoWebSockets do ESP32 nao consegue enviar headers HTTP personalizados (CF-Access-Client-Id / CF-Access-Client-Secret) exigidos pelo Cloudflare Access no handshake WebSocket. O Node.js consegue porque constrói o handshake manualmente; o ESP32 nao.
+
+### Solução
+Desabilitar o Cloudflare Access apenas no caminho `/device/mqtt`, mantendo a autenticacao nativa do Mosquitto (usuario `gf-device` + senha). O broker continua protegido por usuario/senha MQTT.
+
+### O que fazer no Cloudflare (Zero Trust Dashboard)
+
+1. Acesse: https://one.dash.cloudflare.com → Zero Trust → Access → Applications
+2. Encontre a aplicacao que protege `mqtt.geofissura.com.br`
+3. Clique em "Edit" na aplicacao
+4. Na secao "Policies", adicione uma nova regra ANTES da regra existente:
+   - Nome: `Allow MQTT device path`
+   - Action: `Allow`
+   - Criteria: `Path` = `device/mqtt` (ou `*device/mqtt*`)
+   - Isso permite que qualquer requisicao para `wss://mqtt.geofissura.com.br/device/mqtt` passe sem autenticacao do Access
+5. Salve as políticas
+6. Aguarde propagacao (ate 2-3 minutos)
+
+### O que ja esta no firmware (ja gravado na COM5)
+
+O firmware ja esta configurado com:
+- Host: `mqtt.geofissura.com.br`
+- Porta: 443
+- Path: `/device/mqtt`
+- Usuario MQTT: `gf-device`
+- Senha MQTT: salva via serial (nao versionada, em `msa/local_secrets.h` para WIFI_GEOSERVER_PASS e em NVS para MQTT_DEVICE_PASSWORD)
+- Slug do cliente: `pro-moda-textil`
+- UUIDs dos sensores: pressao `d94aff0c-...`, temperatura `f7c2b77d-...`, umidade `edf48201-...`
+- `ativo = 1` (marcar "Publicar leituras" no painel se necessario)
+
+O firmware tenta reconectar automaticamente. Basta reiniciar o ESP32 (comando serial `r`) apos a mudanca no Cloudflare.
+
+### Como validar depois da mudanca
+
+1. Reinicie o ESP32: comando serial `r`
+2. Aguarde o NTP sincronizar (comando `t` mostra hora)
+3. Rode o comando serial `q` — deve mostrar:
+   ```json
+   "wsConectado": true,
+   "mqttConectado": true,
+   "publicacoes": <numero aumentando>,
+   "acks": <numero>,
+   "erro": ""
+   ```
+4. No OLED: canto superior direito mostra `M+` e `P<n>` aumentando
+5. Rode `node scripts/check-mqtt-externo.js` na raiz do `msgeo` — deve retornar:
+   ```json
+   { "wss": true, "connack": true, "puback": true, ... }
+   ```
+6. Confira o `sensor-writer.log` no servidor para ver `status inserted`
+
+### Passos no outro computador
+
+1. `git fetch origin` e `git pull --ff-only origin main` (chegar em `09ad3ac` ou mais recente)
+2. Copiar `.env.mqtt` para a raiz do repo (nao versionado, nao commitar)
+3. Rodar `powershell -ExecutionPolicy RemoteSigned -File scripts/sync-local-secrets.ps1` para gerar `msa/local_secrets.h`
+4. Compilar e gravar `msa/msa.ino` na ESP32 (FQBN `esp32:esp32:esp32`, detectar porta COM)
+5. Rodar `powershell -ExecutionPolicy RemoteSigned -File scripts/apply-mqtt-serial.ps1` para aplicar configuracao MQTT pela serial (espera `CFG MQTT SALVA`)
+6. Marcar **Publicar leituras** no painel web do ESP32 (se o chip estiver zerado)
+7. Fazer a mudanca no Cloudflare (desabilitar Access para `/device/mqtt`)
+8. Reiniciar o ESP32 (comando serial `r`)
+9. Validar: serial `q` com `wsConectado: true`, `mqttConectado: true`, `publicacoes` aumentando; OLED com `M+` e `P<n>`
+10. Rodar `node scripts/check-mqtt-externo.js` e conferir `sensor-writer.log`
+11. Registrar entrada neste HANDOFF.md com o resultado
+
 ### 2026-11-30 — servidor Windows — `9638b5a`
 
 - Cliente `pro-moda-textil` (id 14) criado com 3 sensores lógicos (41/42/43)
