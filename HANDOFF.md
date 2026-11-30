@@ -259,7 +259,25 @@ O firmware tenta reconectar automaticamente. Basta reiniciar o ESP32 (comando se
   senha atualizada com bcrypt 10 rounds no Neon.
 - Teste ponta a ponta no tenant novo: publicação gravada e depois limpa.
 
-## Modelo de entrada
+### 2026-11-30 — servidor Windows (PC com ESP32) — pull e teste de gravacao
+
+- `git fetch origin` + `git status --short --branch`: `main == origin/main == 78b432d`, ja sincronizado.
+- `git log -1 --oneline`: `78b432d docs(handoff): documentar opcao 3 - desabilitar Cloudflare Access para /device/mqtt`.
+- Firmware recompilado e gravado na COM5: `1310500 bytes (99% flash)`, `exit 0`.
+- `.env.mqtt` e `msa/local_secrets.h` (senha 17 chars) presentes na raiz do repo.
+
+**Resultado do teste apos gravacao:**
+- Wi-Fi `geoserver` conectado: `Wi-Fi conectado (geoserver). IP: 10.16.217.51`.
+- NTP sincronizado: `2026-11-30T16:48:33-03:00` (OK).
+- **MQTT WebSocket: ainda NAO conecta.** Serial mostra apenas `WS: DISCONNECTED (desconectado)` repetidamente, sem `WS: CONNECTED` nem `CONNECTED`.
+- O problema persiste: a biblioteca `arduinoWebSockets` do ESP32 nao consegue completar o handshake WSS com o Cloudflare Access, mesmo apos a suposta mudanca de bypass para `/device/mqtt`.
+
+**Possiveis causas restantes:**
+1. A mudanca no Cloudflare pode não ter propagado completamente (aguardar 2-3 minutos apos a edicao da policy).
+2. A biblioteca arduinoWebSockets pode ter incompatibilidade com TLS/WSS do Cloudflare mesmo sem Access.
+3. Pode ser necessario testar com uma biblioteca diferente ou bypass total do Access.
+
+**Proximo passo concreto:** Aguardar propagacao do Cloudflare e testar novamente o comando serial `q` para verificar se `wsConectado` passa para `true`. Se continuar falando, considerar contornar o Cloudflare Access completamente (conectar direto no Mosquitto na porta interna) ou usar outra biblioteca MQTT.
 
 ```text
 ### YYYY-MM-DD HH:MM — máquina — commit
