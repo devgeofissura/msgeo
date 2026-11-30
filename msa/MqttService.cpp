@@ -223,7 +223,6 @@ void MqttService::sendConnect() {
   Serial.print("WS: CONNECT packet len=");
   Serial.println(packetLen);
 
-  delay(300);
   bool ok = _ws.sendBIN(packet, packetLen);
   Serial.print("WS: CONNECT enviado, ok=");
   Serial.println(ok ? "true" : "false");
@@ -240,6 +239,13 @@ void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
   Serial.print(payload[0], HEX);
   Serial.print(", len=");
   Serial.println(length);
+  Serial.print("WS: BIN dump: ");
+  for (size_t i = 0; i < length && i < 32; i++) {
+    if (payload[i] < 0x10) Serial.print('0');
+    Serial.print(payload[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
 
   if (length >= 4 && payload[0] == 0x20) {
     if (payload[3] == 0x00) {
