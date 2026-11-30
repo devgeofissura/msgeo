@@ -17,8 +17,8 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
 ## Estado atual
 
 - **Atualizado em:** 2026-11-30 (servidor Windows, `E:\dev`)
-- **Commit:** `c084a29` (`main` igual a `origin/main`, árvore limpa); firmware
-  em `bd2254b`.
+- **Commit:** o mais recente em `git log -1` (`main` igual a `origin/main`,
+  árvore limpa); firmware em `bd2254b`.
 - **Firmware:** compila com `1303728` bytes de flash (99%) e `55968` de RAM
   (17%); `exit 0`. FQBN `esp32:esp32:esp32`.
 - **Serviços no servidor:** Mosquitto, `MQTT Sensor Writer` e `cloudflared`
