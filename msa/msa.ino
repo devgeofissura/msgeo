@@ -125,6 +125,12 @@ static bool connectGeoServerWiFi() {
   DisplayService::addBootNotice("GEOSERVER OK");
   Serial.print("Wi-Fi conectado (geoserver). IP: ");
   Serial.println(WiFi.localIP());
+
+  // Aguardar o DHCP completar (gateway e DNS podem chegar depois do IP).
+  uint32_t t1 = millis();
+  while (millis() - t1 < 3000 && WiFi.gatewayIP() == IPAddress(0,0,0,0)) {
+    delay(100);
+  }
   return true;
 }
 
@@ -239,6 +245,15 @@ void setup() {
     if (staOk) {
       DisplayService::addBootNotice("WIFI CFG OK");
       Serial.print("Wi-Fi conectado. IP: "); Serial.println(WiFi.localIP());
+
+      // Aguardar o DHCP completar (gateway e DNS podem chegar depois do IP).
+      uint32_t t0 = millis();
+      while (millis() - t0 < 3000 && WiFi.gatewayIP() == IPAddress(0,0,0,0)) {
+        delay(100);
+      }
+
+      Serial.print("Gateway: "); Serial.println(WiFi.gatewayIP());
+      Serial.print("DNS: "); Serial.println(WiFi.dnsIP());
     } else {
       DisplayService::addBootNotice("CFG FALHOU");
       Serial.print("Falha ao conectar no Wi-Fi configurado (WiFi.status=");

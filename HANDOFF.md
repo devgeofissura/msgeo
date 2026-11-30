@@ -96,6 +96,16 @@ Executar em ordem e registrar o resultado ao final:
 
 ## Histórico
 
+### 2026-11-30 — servidor Windows — teste ESP32: Wi-Fi OK, MQTT em investigação
+
+- Wi-Fi `geoserver` conectado com IP 10.16.217.51 (via DHCP).
+- Gateway/DNS obtidos via DHCP após espera de 3s (gateway 10.16.217.93, DNS 10.16.217.93).
+- NTP sincronizado com sucesso (hora do dispositivo OK).
+- **WebSocket/MQTT:** handshake WSS conecta (recebe 101), MQTT CONNECT é enviado, mas o servidor fecha a conexão TCP imediatamente sem responder CONNACK.
+  - O verificador Node.js (`check-mqtt-externo.js`) funciona com as mesmas credenciais.
+  - Precisa investigar: possivelmente problema de protocolo WebSocket na biblioteca arduinoWebSockets, ou servidor fechando conexão após handshake.
+  - Debug ativo: `WS: CONNECTED` / `WS: DISCONNECTED (desconectado)` / `WS: BIN len=...`.
+
 ### 2026-11-30 — servidor Windows — pull do handoff
 
 - `git pull --ff-only origin main`: `bd2254b..01be69e`, traz `HANDOFF.md`,

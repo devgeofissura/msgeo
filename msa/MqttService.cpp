@@ -132,12 +132,6 @@ void MqttService::applyConfig() {
   _ws.setReconnectInterval(5000);
 
   _ws.beginSSL(_cfg.host, _cfg.port, _cfg.path, nullptr, "mqtt");
-
-  Serial.print("MqttService: conectando em wss://");
-  Serial.print(_cfg.host);
-  Serial.print(":");
-  Serial.print(_cfg.port);
-  Serial.println(_cfg.path);
 }
 
 void MqttService::loop() {
@@ -167,15 +161,23 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       sendConnect();
       break;
     case WStype_BIN:
-      if (payload && length) handleMqttPacket(payload, length);
+      if (payload && length) {
+        Serial.print("WS: BIN len=");
+        Serial.println(length);
+        handleMqttPacket(payload, length);
+      }
       break;
     case WStype_DISCONNECTED:
       _wsConnected = false;
       _mqttConnected = false;
       _lastError = payload && length ? String(reinterpret_cast<char*>(payload)) : String("desconectado");
+      Serial.print("WS: DISCONNECTED (");
+      Serial.print(_lastError);
+      Serial.println(")");
       break;
     case WStype_ERROR:
       _lastError = "erro_websocket";
+      Serial.println("WS: ERROR");
       break;
     default:
       break;
