@@ -251,8 +251,7 @@ void setup() {
       }
     } else {
       DisplayService::addBootNotice("CFG FALHOU");
-      Serial.print("Falha ao conectar no Wi-Fi configurado (WiFi.status=");
-      Serial.print(WiFi.status()); Serial.println(") - tentando geoserver");
+      Serial.println("Falha Wi-Fi cfg - geoserver");
     }
   } else {
     DisplayService::addBootNotice("SEM CFG CLIENTE");

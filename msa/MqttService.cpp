@@ -161,23 +161,15 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       sendConnect();
       break;
     case WStype_BIN:
-      if (payload && length) {
-        Serial.print("WS: BIN len=");
-        Serial.println(length);
-        handleMqttPacket(payload, length);
-      }
+      if (payload && length) handleMqttPacket(payload, length);
       break;
     case WStype_DISCONNECTED:
       _wsConnected = false;
       _mqttConnected = false;
       _lastError = payload && length ? String(reinterpret_cast<char*>(payload)) : String("desconectado");
-      Serial.print("WS: DISCONNECTED (");
-      Serial.print(_lastError);
-      Serial.println(")");
       break;
     case WStype_ERROR:
       _lastError = "erro_websocket";
-      Serial.println("WS: ERROR");
       break;
     default:
       break;
