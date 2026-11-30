@@ -28,13 +28,17 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
   `sensor_id: 42`; `sensor-writer.log` mostrou `status inserted`.
 - **Configuração local:** `.env.mqtt` na raiz, ignorado pelo git, copiado
   manualmente entre máquinas. Não versionar.
+- **Outro PC (relatado):** firmware já compilado e gravado na `COM5`;
+  `.env.mqtt` e `msa/local_secrets.h` presentes e não versionados. Ainda não
+  aplicou a config MQTT pela serial nem validou `q`/OLED.
 
 ## Próximos passos na outra máquina
 
 Executar em ordem e registrar o resultado ao final:
 
-1. **Pull do firmware:** `git pull origin main` — chegar em `c084a29` (o
-   firmware com MQTT/NTP é `bd2254b`).
+1. **Sincronizar:** `git fetch origin` e `git pull --ff-only origin main` —
+   chegar em `db3fb1c` ou mais recente. `HANDOFF.md` só existe a partir de
+   `c084a29`; se não aparecer, o PC está preso em `bd2254b`.
 2. **Trazer a config local:** copiar `.env.mqtt` para a raiz do repo nesta
    máquina (o git não traz; não commitar).
 3. **Wi-Fi `geoserver`:** com `WIFI_GEOSERVER_PASS` preenchido no `.env.mqtt`,
@@ -42,8 +46,10 @@ Executar em ordem e registrar o resultado ao final:
    scripts/sync-local-secrets.ps1` e conferir que `msa/local_secrets.h`
    existe. A senha tem 17 caracteres e nunca deve ser exibida.
 4. **Compilar e gravar:** FQBN `esp32:esp32:esp32`, sketch `msa/msa.ino`,
+   core `esp32:esp32@3.3.11` (versão validada aqui; o outro PC citou 3.3.12),
    libs ArduinoJson 6.21.5 / WebSockets 2.6.1 / AHTX0 2.0.6 / BMP280 3.0.0 /
-   SSD1306 2.5.17 / GFX 1.13.0. Detectar a COM na hora.
+   SSD1306 2.5.17 / GFX 1.13.0. Detectar a COM na hora. Se já gravou em
+   `COM5`, pule esta etapa e registre a porta usada.
 5. **Aplicar a config no ESP32:** com o aparelho na serial,
    `$env:MSA_SERIAL_PORT='COMx'; powershell -ExecutionPolicy RemoteSigned
    -File scripts/apply-mqtt-serial.ps1`. Esperar `CFG MQTT SALVA`.
@@ -74,6 +80,16 @@ Executar em ordem e registrar o resultado ao final:
   existe; na outra máquina a senha de 17 caracteres já foi sincronizada.
 
 ## Histórico
+
+### 2026-11-30 — alinhamento entre máquinas
+
+- Outro PC informou estar em `bd2254b` e sem `HANDOFF.md`. Confirmação no
+  remoto: `origin/main` está em `db3fb1c` e contém `HANDOFF.md` e a regra
+  automática de sincronização; em `bd2254b` existe apenas `AGENTS.md`.
+- Ação recomendada: `git fetch origin` + `git pull --ff-only origin main`.
+- Outro PC: firmware gravado na `COM5`, segredos locais presentes; falta
+  aplicar config serial e validar `q`/OLED.
+- Divergência de core: validado aqui `esp32:esp32@3.3.11`, citado lá 3.3.12.
 
 ### 2026-11-30 — servidor Windows — automação
 
