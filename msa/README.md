@@ -80,6 +80,10 @@ pressão guarda 180 amostras (1/min) e o de temperatura 12 amostras (1/5 s).
   ordem de sinal (até 24 SSIDs únicos), com opção para digitar outro SSID.
   Se a conexão falhar, o firmware tenta `geoserver` e, se ainda falhar,
   volta para o AP `msgeo`. Após salvar, o ESP32 reinicia.
+- Se o Wi-Fi cair durante a operação, o firmware espera 15 s e sobe o AP
+  `msgeo` aberto para configurar outro SSID. No OLED: `WIFI PERDIDO` →
+  `AP MSGEO CONFIG`. Se a conexão voltar nesse intervalo, segue normal
+  (`WIFI RECONECTADO`) e não troca para AP.
 - mDNS: `http://msa.local` quando o roteador suporta mDNS.
 
 ## API REST

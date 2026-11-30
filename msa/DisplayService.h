@@ -14,6 +14,8 @@ public:
 
   // Avisos da sequencia de Wi-Fi no boot, exibidos na linha de avisos do OLED.
   static void addBootNotice(const char* text);
+  // Aviso imediato (por exemplo, perda de Wi-Fi), com a mesma linha de avisos.
+  static void setRuntimeNotice(const char* text);
 
   bool available() const { return _display != nullptr; }
   uint8_t address() const { return _address; }

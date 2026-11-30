@@ -25,6 +25,10 @@ MsaConfig cfg;
 unsigned long lastHeartbeat = 0;
 unsigned long lastHealth = 0;
 
+unsigned long lastWifiLostMs = 0;
+bool wifiWasConnected = false;
+bool wifiFallbackAp = false;
+
 static void printResetReason(esp_reset_reason_t reason) {
   Serial.print("Reset anterior: ");
   Serial.print(static_cast<int>(reason));
@@ -110,6 +114,46 @@ static void printReading() {
   Serial.print(" dP3h="); Serial.print(a.trend3hHpa, 2);
   Serial.print(" dT1min="); Serial.print(a.tempRiseC, 2);
   Serial.println(")");
+}
+
+// Se o Wi-Fi cair, sobe o AP aberto para configurar outro SSID.
+// Aguarda 15 s para nao trocar de modo por uma queda momentanea.
+static void checkWifiLink() {
+  if (wifiFallbackAp) return;
+
+  const bool staMode = WiFi.getMode() == WIFI_STA;
+  if (staMode && WiFi.status() == WL_CONNECTED) {
+    if (lastWifiLostMs != 0) {
+      DisplayService::setRuntimeNotice("WIFI RECONECTADO");
+      Serial.println("Wi-Fi reconectado");
+    }
+    wifiWasConnected = true;
+    lastWifiLostMs = 0;
+    return;
+  }
+
+  if (!wifiWasConnected || !staMode) return;
+
+  if (lastWifiLostMs == 0) {
+    lastWifiLostMs = millis();
+    DisplayService::setRuntimeNotice("WIFI PERDIDO");
+    Serial.println("Wi-Fi perdido - aguardando 15 s para abrir o AP");
+    return;
+  }
+
+  if (millis() - lastWifiLostMs < 15000) return;
+
+  wifiFallbackAp = true;
+  wifiWasConnected = false;
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(true, false, 1000);
+  delay(100);
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(MSA_AP_SSID);
+  DisplayService::setRuntimeNotice("AP MSGEO CONFIG");
+  Serial.print("Wi-Fi perdido: AP de configuracao ");
+  Serial.println(MSA_AP_SSID);
+  Serial.print("AP IP: "); Serial.println(WiFi.softAPIP());
 }
 
 void setup() {
@@ -219,6 +263,7 @@ void setup() {
 }
 
 void loop() {
+  checkWifiLink();
   dashboard.loop();
   timeService.loop();
   mqttService.loop();

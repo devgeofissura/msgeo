@@ -15,6 +15,12 @@ void DisplayService::addBootNotice(const char* text) {
   ++bootNoticeCount;
 }
 
+void DisplayService::setRuntimeNotice(const char* text) {
+  bootNoticeCount = 0;
+  addBootNotice(text);
+  bootNoticeStart = millis();
+}
+
 bool DisplayService::i2cAlive(uint8_t addr) {
   Wire.beginTransmission(addr);
   return Wire.endTransmission() == 0;
