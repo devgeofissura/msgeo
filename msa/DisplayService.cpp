@@ -104,7 +104,7 @@ void DisplayService::render() {
   _display->setCursor(0, 0);
   _display->print(F("MSA"));
   _display->setCursor(88, 0);
-  _display->print(WiFi.getMode() == WIFI_AP ? F("AP") : F("STA"));
+  _display->print((WiFi.getMode() & WIFI_STA) && WiFi.status() == WL_CONNECTED ? F("STA") : F("AP"));
   _display->setCursor(108, 0);
   _display->print(mqttConnectedNow ? F("M+") : F("M-"));
   _display->drawFastHLine(0, 11, OLED_WIDTH, SSD1306_WHITE);
@@ -138,6 +138,18 @@ void DisplayService::render() {
   if (bootNoticeCount > 0 && noticeIndex < bootNoticeCount) {
     // Avisos do boot aparecem em sequencia, 3 s cada, na linha de avisos.
     _display->print(bootNotices[noticeIndex]);
+  } else if (alert == F("SEM AVISOS") && _advisor) {
+    // Sem alerta ativo: mostra recomendacao de pescaria baseada na pressao.
+    FishingAdvice f = _advisor->fishingAdvice();
+    const char* rec = f.recommendation ? f.recommendation : "";
+    if (strlen(rec) > 21) {
+      char trunc[22];
+      strncpy(trunc, rec, 21);
+      trunc[21] = '\0';
+      _display->print(trunc);
+    } else {
+      _display->print(rec);
+    }
   } else {
     if (alert.length() > 21) alert = alert.substring(0, 21);
     _display->print(alert);

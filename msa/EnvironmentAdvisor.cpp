@@ -137,10 +137,28 @@ FishingAdvice EnvironmentAdvisor::fishingAdvice() const {
   advice.activity = "bom";
   advice.recommendation = "Pescaria normal.";
 
+  float pressaoAtual = 1013.0f;
+  if (_pressureCount > 0) {
+    uint8_t newestIdx = (_pressureHead + ENV_TREND_MINUTES - 1) % ENV_TREND_MINUTES;
+    pressaoAtual = _pressureHist[newestIdx];
+  }
+
+  // Sem historico suficiente: recomenda com base na pressao absoluta atual.
   if (!_alerts.trendReady) {
     advice.trend = "sem dados";
-    advice.activity = "sem dados";
-    advice.recommendation = "Aguardando pressao...";
+    if (pressaoAtual < 1000.0f) {
+      advice.activity = "ruim";
+      advice.recommendation = "Pressao baixa (tempestade). Peixes menos ativos.";
+    } else if (pressaoAtual >= 1012.0f && pressaoAtual <= 1018.0f) {
+      advice.activity = "bom";
+      advice.recommendation = "Pressao ideal (1012-1018 hPa). Boa pescaria.";
+    } else if (pressaoAtual > 1018.0f && pressaoAtual <= 1030.0f) {
+      advice.activity = "regular";
+      advice.recommendation = "Pressao alta. Peixes podem estar menos ativos.";
+    } else {
+      advice.activity = "ruim";
+      advice.recommendation = "Pressao muito alta ou baixa. Mau momento.";
+    }
     return advice;
   }
 
@@ -152,27 +170,42 @@ FishingAdvice EnvironmentAdvisor::fishingAdvice() const {
   else if (trend > 0.2f) advice.trend = "subindo";
   else advice.trend = "estavel";
 
-  float pressaoAtual = 1013.0f;
-  if (_pressureCount > 0) {
-    uint8_t newestIdx = (_pressureHead + ENV_TREND_MINUTES - 1) % ENV_TREND_MINUTES;
-    pressaoAtual = _pressureHist[newestIdx];
-  }
+  // Regras baseadas em tendencia + pressao absoluta (estudo de barometria aplicada a pesca):
+  // - Pressao caindo (frente se aproximando): peixes alimentam-se intensamente antes da tempestade.
+  // - Pressao estavel e faixa ideal (1012-1018 hPa): pescaria normal/boa.
+  // - Pressao subindo (pos-frente): peixes lentos, precisam de iscas pequenas e apresentacao devagar.
+  // - Pressao muito baixa (< 1000 hPa): tempestade, peixes no fundo, mau momento.
+  // - Pressao muito alta (> 1030 hPa): ceu azul, peixes letargicos e em aguas profundas.
 
-  if (pressaoAtual < 1000.0f) {
+  if (pressaoAtual < 1000.0f && advice.trend == "caindo") {
+    // Pressao baixa caindo rapidamente: tempestade se aproximando, peixes podem parar de alimentar.
+    advice.activity = "ruim";
+    advice.recommendation = "Pressao baixa caindo (tempestade). Peixes no fundo; espere estabilizar.";
+  } else if (pressaoAtual < 1000.0f) {
     advice.activity = "ruim";
     advice.recommendation = "Pressao baixa (tempestade). Peixes no fundo; mau momento.";
+  } else if (trend < -1.0f) {
+    // Queda rapida: frenesi alimentar pre-frontal.
+    advice.activity = "otimo";
+    advice.recommendation = "Pressao caindo rapido (frente proxima). Frenesi alimentar: iscas rapidas, areas rasas.";
   } else if (advice.trend == "caindo") {
     advice.activity = "otimo";
-    advice.recommendation = "Pressao caindo (chuva/frente). Cenario ideal: frenesi alimentar. Iscas rapidas, areas rasas.";
+    advice.recommendation = "Pressao caindo (chuva/frente). Cenario ideal: peixes ativos em aguas rasas.";
   } else if (advice.trend == "estavel" && pressaoAtual >= 1012.0f && pressaoAtual <= 1018.0f) {
     advice.activity = "bom";
     advice.recommendation = "Pressao estavel, tempo firme. Peixes ativos. Teste iscas e profundidades.";
+  } else if (advice.trend == "estavel") {
+    advice.activity = "regular";
+    advice.recommendation = "Pressao estavel fora da faixa ideal. Condicoes razoaveis.";
+  } else if (trend > 1.0f) {
+    advice.activity = "ruim";
+    advice.recommendation = "Pressao subindo rapido (pos-frente forte). Peixes letargicos; aguas fundas.";
   } else if (advice.trend == "subindo") {
     advice.activity = "dificil";
     advice.recommendation = "Pressao subindo (pos-frente). Peixes lentos. Iscas pequenas, naturais, devagar, aguas fundas.";
-  } else if (pressaoAtual < 1012.0f && advice.trend == "caindo") {
-    advice.activity = "otimo";
-    advice.recommendation = "Pressao baixa caindo. Excelente antes da virada do tempo.";
+  } else if (pressaoAtual > 1030.0f) {
+    advice.activity = "ruim";
+    advice.recommendation = "Pressao muito alta (ceu azul). Peixes letargicos e em aguas profundas.";
   } else {
     advice.activity = "bom";
     advice.recommendation = "Condicoes razoaveis. Acompanhe a tendencia.";

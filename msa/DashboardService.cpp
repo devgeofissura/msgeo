@@ -118,11 +118,22 @@ void DashboardService::handleWifiGet() {
   String staSsid = prefs.getString("ssid", "");
   prefs.end();
 
-  DynamicJsonDocument doc(384);
-  doc["mode"] = mode;
-  doc["ssid"] = mode == "sta" ? staSsid : MSA_AP_SSID;
-  doc["staSsid"] = staSsid;
+  // Estado real do radio tem prioridade sobre o que esta salvo no NVS:
+  // sem isso o painel mostrava a rede antiga mesmo com o STA em outra.
+  const bool staAtivo = (WiFi.getMode() & WIFI_STA) != 0;
+  const bool staConectado = staAtivo && WiFi.status() == WL_CONNECTED;
+  const bool apAtivo = (WiFi.getMode() & WIFI_AP) != 0;
+
+  DynamicJsonDocument doc(512);
+  doc["mode"] = staConectado ? "sta" : "ap";
+  doc["ssid"] = staConectado ? WiFi.SSID() : MSA_AP_SSID;
+  doc["staSsid"] = staConectado ? WiFi.SSID() : staSsid;
+  doc["staConectado"] = staConectado;
+  doc["staIp"] = staConectado ? WiFi.localIP().toString() : "";
+  doc["staRssi"] = staConectado ? WiFi.RSSI() : 0;
   doc["apSsid"] = MSA_AP_SSID;
+  doc["apAtivo"] = apAtivo;
+  doc["apIp"] = apAtivo ? WiFi.softAPIP().toString() : "";
   doc["configured"] = true;
   String json;
   serializeJson(doc, json);
@@ -457,9 +468,13 @@ void DashboardService::handleSystemInfo() {
   doc["uptime"] = millis();
   doc["heap"] = ESP.getFreeHeap();
   doc["minHeap"] = ESP.getMinFreeHeap();
-  doc["wifiClients"] = WiFi.getMode() == WIFI_AP ? WiFi.softAPgetStationNum() : 0;
-  doc["wifiMode"] = WiFi.getMode() == WIFI_AP ? "ap" : "sta";
-  doc["staSsid"] = (WiFi.getMode() == WIFI_STA && WiFi.status() == WL_CONNECTED)
+  doc["wifiClients"] = (WiFi.getMode() & WIFI_AP) ? WiFi.softAPgetStationNum() : 0;
+  doc["wifiMode"] = (WiFi.getMode() & WIFI_STA) && WiFi.status() == WL_CONNECTED ? "sta" : "ap";
+  doc["wifiApAtivo"] = (WiFi.getMode() & WIFI_AP) != 0;
+  doc["ip"] = (WiFi.getMode() & WIFI_STA) && WiFi.status() == WL_CONNECTED
+                  ? WiFi.localIP().toString()
+                  : WiFi.softAPIP().toString();
+  doc["staSsid"] = (WiFi.getMode() & WIFI_STA) && WiFi.status() == WL_CONNECTED
                        ? WiFi.SSID()
                        : "";
   doc["display"] = _display && _display->available();

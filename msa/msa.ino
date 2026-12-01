@@ -28,6 +28,9 @@ unsigned long lastHealth = 0;
 unsigned long lastWifiLostMs = 0;
 bool wifiWasConnected = false;
 bool wifiFallbackAp = false;
+// Alvo STA atual: permite reproduzir o "begin" no loop quando o boot falha.
+String staTargetSsid = "";
+String staTargetPass = "";
 
 // Configuracao MQTT enviada pelo script local via serial (segredos nunca
 // impressos e nunca versionados).
@@ -99,23 +102,27 @@ static bool connectGeoServerWiFi() {
     return false;
   }
 
-  // Cancela a tentativa anterior: sem isso o IDF recusa a troca de config
-  // ("sta is connecting, cannot set config").
-  WiFi.setAutoReconnect(false);
-  WiFi.disconnect(true, false, 1000);
-  delay(100);
-
   // Conexao direta ao SSID: funciona mesmo com SSID oculto (o scan nao o ve).
-  WiFi.mode(WIFI_STA);
-  Serial.print("Conectando em "); Serial.println(MSA_GEO_WIFI_SSID);
-  WiFi.begin(MSA_GEO_WIFI_SSID, MSA_GEO_WIFI_PASS);
-  const uint32_t t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
-    delay(250);
-    Serial.print(".");
+  WiFi.mode(WIFI_AP_STA);
+  staTargetSsid = MSA_GEO_WIFI_SSID;
+  staTargetPass = MSA_GEO_WIFI_PASS;
+  bool ok = false;
+  for (uint8_t tentativa = 1; tentativa <= 2 && !ok; tentativa++) {
+    // Cancela a tentativa anterior: o IDF recusa troca de config enquanto conecta.
+    WiFi.disconnect(true, false, 1000);
+    delay(tentativa == 1 ? 100 : 600);
+    Serial.print("Conectando em "); Serial.print(MSA_GEO_WIFI_SSID);
+    Serial.print(" (tentativa "); Serial.print(tentativa); Serial.println(")");
+    WiFi.begin(MSA_GEO_WIFI_SSID, MSA_GEO_WIFI_PASS);
+    const uint32_t t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
+      delay(250);
+      Serial.print(".");
+    }
+    Serial.println();
+    ok = WiFi.status() == WL_CONNECTED;
   }
-  Serial.println();
-  if (WiFi.status() != WL_CONNECTED) {
+  if (!ok) {
     Serial.print("Falha ao conectar em geoserver (WiFi.status=");
     Serial.print(WiFi.status()); Serial.println(")");
     DisplayService::addBootNotice("GEOSERVER FALHOU");
@@ -123,6 +130,16 @@ static bool connectGeoServerWiFi() {
   }
   WiFi.setAutoReconnect(true);
   DisplayService::addBootNotice("GEOSERVER OK");
+  Serial.print("geoserver IP: "); Serial.println(WiFi.localIP());
+
+  // Guarda a rede que funcionou no NVS: o proximo boot conecta direto e o
+  // painel (/api/wifi) passa a mostrar a rede real em vez de uma antiga.
+  Preferences wifiPrefs;
+  wifiPrefs.begin("msa-wifi", false);
+  wifiPrefs.putString("mode", "sta");
+  wifiPrefs.putString("ssid", MSA_GEO_WIFI_SSID);
+  wifiPrefs.putString("pass", MSA_GEO_WIFI_PASS);
+  wifiPrefs.end();
 
   // Aguardar o DHCP completar (gateway e DNS podem chegar depois do IP).
   uint32_t t1 = millis();
@@ -159,44 +176,57 @@ static void printReading() {
   Serial.println(")");
 }
 
-// Se o Wi-Fi cair, sobe o AP aberto para configurar outro SSID.
-// Aguarda 15 s para nao trocar de modo por uma queda momentanea.
+// Cancela a tentativa pendente e reinicia o begin (o IDF recusa um segundo
+// begin enquanto "sta is connecting").
+static void retryStaConnection() {
+  if (staTargetSsid.length() == 0) return;
+  WiFi.disconnect(false, false, 500);
+  delay(100);
+  WiFi.begin(staTargetSsid.c_str(), staTargetPass.c_str());
+  Serial.print("Wi-Fi: nova tentativa em "); Serial.println(staTargetSsid);
+}
+
+// Mantem o AP aberto no ar e reconecta o STA sem bloquear o painel.
 static void checkWifiLink() {
   if (wifiFallbackAp) return;
 
-  const bool staMode = WiFi.getMode() == WIFI_STA;
+  const bool staMode = (WiFi.getMode() & WIFI_STA) != 0;
   if (staMode && WiFi.status() == WL_CONNECTED) {
     if (lastWifiLostMs != 0) {
       DisplayService::setRuntimeNotice("WIFI RECONECTADO");
-      Serial.println("Wi-Fi reconectado");
+      Serial.print("Wi-Fi reconectado. IP: "); Serial.println(WiFi.localIP());
     }
     wifiWasConnected = true;
     lastWifiLostMs = 0;
     return;
   }
 
-  if (!wifiWasConnected || !staMode) return;
+  if (!staMode) return;
+
+  if (!wifiWasConnected) {
+    // STA nunca conectou (ex.: router subindo): tenta a cada 20 s.
+    if (lastWifiLostMs == 0 || millis() - lastWifiLostMs >= 20000) {
+      lastWifiLostMs = millis();
+      WiFi.setAutoReconnect(true);
+      retryStaConnection();
+    }
+    return;
+  }
 
   if (lastWifiLostMs == 0) {
     lastWifiLostMs = millis();
     DisplayService::setRuntimeNotice("WIFI PERDIDO");
-    Serial.println("Wi-Fi perdido - aguardando 15 s para abrir o AP");
+    Serial.println("Wi-Fi perdido - reconectando com AP no ar");
     return;
   }
 
   if (millis() - lastWifiLostMs < 15000) return;
 
-  wifiFallbackAp = true;
-  wifiWasConnected = false;
-  WiFi.setAutoReconnect(false);
-  WiFi.disconnect(true, false, 1000);
-  delay(100);
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP(MSA_AP_SSID);
-  DisplayService::setRuntimeNotice("AP MSGEO CONFIG");
-  Serial.print("Wi-Fi perdido: AP de configuracao ");
-  Serial.println(MSA_AP_SSID);
-  Serial.print("AP IP: "); Serial.println(WiFi.softAPIP());
+  // O AP ja esta no ar; apenas renova a tentativa de STA.
+  lastWifiLostMs = millis();
+  WiFi.setAutoReconnect(true);
+  retryStaConnection();
+  DisplayService::setRuntimeNotice("RECONECTANDO WIFI");
 }
 
 void setup() {
@@ -218,6 +248,13 @@ void setup() {
   WiFi.setSleep(false);
   WiFi.setTxPower(WIFI_POWER_11dBm);
 
+  // AP de configuracao sempre no ar (aberto), mesmo com STA conectado:
+  // em campo o celular entra em "msgeo" e abre http://192.168.4.1.
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(MSA_AP_SSID);
+  Serial.print("AP config: "); Serial.print(MSA_AP_SSID);
+  Serial.print(" http://"); Serial.println(WiFi.softAPIP());
+
   Preferences wifiPrefs;
   wifiPrefs.begin("msa-wifi", true);
   String wifiMode = wifiPrefs.getString("mode", "ap");
@@ -225,12 +262,20 @@ void setup() {
   String wifiPass = wifiPrefs.getString("pass", "");
   wifiPrefs.end();
 
+  if (wifiMode == "sta" && wifiSsid.length() > 0) {
+    staTargetSsid = wifiSsid;
+    staTargetPass = wifiPass;
+  } else {
+    staTargetSsid = MSA_GEO_WIFI_SSID;
+    staTargetPass = MSA_GEO_WIFI_PASS;
+  }
+
   bool staOk = false;
   if (wifiMode == "sta" && wifiSsid.length() > 0) {
     char notice[22];
     snprintf(notice, sizeof(notice), "CFG: %.14s", wifiSsid.c_str());
     DisplayService::addBootNotice(notice);
-    WiFi.mode(WIFI_STA);
+    WiFi.mode(WIFI_AP_STA);
     WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
     Serial.print("Wi-Fi STA conectando: "); Serial.println(wifiSsid);
     uint32_t t0 = millis();
@@ -251,7 +296,7 @@ void setup() {
       }
     } else {
       DisplayService::addBootNotice("CFG FALHOU");
-      Serial.println("Falha Wi-Fi cfg - geoserver");
+      Serial.print("Falha Wi-Fi cfg em "); Serial.println(wifiSsid);
     }
   } else {
     DisplayService::addBootNotice("SEM CFG CLIENTE");
@@ -263,7 +308,7 @@ void setup() {
   }
 
   if (!staOk) {
-    WiFi.mode(WIFI_AP);
+    WiFi.mode(WIFI_AP_STA);
     WiFi.softAP(MSA_AP_SSID);  // AP aberto: nenhuma senha
     DisplayService::addBootNotice("AP MSGEO ABERTO");
     Serial.print("AP SSID: "); Serial.println(MSA_AP_SSID);
@@ -439,7 +484,7 @@ void loop() {
       Serial.print("[saude] heap="); Serial.print(ESP.getFreeHeap());
       Serial.print(" minHeap="); Serial.print(ESP.getMinFreeHeap());
       Serial.print(" clientesWiFi=");
-      Serial.print(WiFi.getMode() == WIFI_AP ? WiFi.softAPgetStationNum() : 0);
+      Serial.print((WiFi.getMode() & WIFI_AP) ? WiFi.softAPgetStationNum() : 0);
       Serial.print(" mqttConectado=");
       Serial.print(mqttService.mqttConnected() ? 1 : 0);
       Serial.print(" mqttPublicacoes=");

@@ -7,20 +7,37 @@ const API = {
       opts.headers = { 'Content-Type': 'application/json' };
       opts.body = JSON.stringify(body);
     }
-    const res = await fetch(path, opts);
-    const ct = res.headers.get('content-type') || '';
-    const data = ct.includes('application/json') ? await res.json() : await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + path);
-    return data;
+    // O ESP32 atende uma requisicao por vez; sem timeout a fila travava a UI.
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timer = null;
+    if (controller) {
+      opts.signal = controller.signal;
+      timer = setTimeout(() => controller.abort(), 8000);
+    }
+    try {
+      const res = await fetch(path, opts);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json() : await res.text();
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + path);
+      return data;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   },
   get(path) { return this._try('GET', path); },
   post(path, body) { return this._try('POST', path, body); }
 };
 
 const state = { online: false, activeTab: 'home' };
+let sensorFails = 0;
+let sensorTimer = null;
 const $ = (id) => document.getElementById(id);
 const fmt = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '--');
 const signed = (v, d) => (Number.isFinite(v) ? (v >= 0 ? '+' : '') + v.toFixed(d) : '--');
+// Tolerante a HTML antigo em cache: nao quebra a aba se o campo nao existir.
+const setVal = (id, value) => { const el = $(id); if (el) el.value = value; };
+const setChecked = (id, value) => { const el = $(id); if (el) el.checked = !!value; };
+const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
 
 function uptimeText(ms) {
   if (!Number.isFinite(ms)) return '--';
@@ -237,6 +254,7 @@ function initPwa() {
 async function fetchSensors() {
   try {
     const s = await API.get('/api/sensors');
+    sensorFails = 0;
     setOnline(true);
 
     const temp = fmt(s.temperature, 1);
@@ -270,8 +288,14 @@ async function fetchSensors() {
     }
     $('value-uptime').textContent = uptimeText(s.uptime);
   } catch (error) {
-    setOnline(false);
+    // Tolera falhas isoladas: o ESP32 atende uma requisicao por vez.
+    sensorFails++;
+    if (sensorFails >= 3) setOnline(false);
   }
+  // Encadeado (nao setInterval) para nao empilhar requisicoes no servidor.
+  // Aba oculta (celular bloqueado/outra aba) nao precisa consumir o ESP32.
+  if (!document.hidden) sensorTimer = setTimeout(fetchSensors, 3000);
+  else sensorTimer = null;
 }
 
 async function loadConfig() {
@@ -285,7 +309,7 @@ async function loadConfig() {
     $('value-interval').textContent = (cfg.readIntervalMs / 1000).toFixed(1) + ' s';
     setOnline(true);
   } catch (error) {
-    setOnline(false);
+    setStatus('Sem resposta do dispositivo (' + error.message + '). Verifique a rede e recarregue.', true);
   }
 }
 
@@ -297,7 +321,7 @@ async function loadWifi() {
     applyWifiMode();
     setOnline(true);
   } catch (error) {
-    setOnline(false);
+    // O indicador Conectado/Desconectado e responsabilidade do poll de sensores.
   }
 }
 
@@ -322,7 +346,7 @@ async function fetchSystemInfo() {
     }
     setOnline(true);
   } catch (error) {
-    setOnline(false);
+    // O indicador Conectado/Desconectado e responsabilidade do poll de sensores.
   }
 }
 
@@ -340,7 +364,6 @@ async function saveLimits() {
     setOnline(true);
   } catch (error) {
     setStatus('Erro ao salvar limites: ' + error.message, true);
-    setOnline(false);
   }
 }
 
@@ -361,41 +384,47 @@ async function saveWifi() {
     setOnline(true);
   } catch (error) {
     setStatus('Erro ao salvar Wi-Fi: ' + error.message, true);
-    setOnline(false);
   }
 }
 
 async function loadMqtt() {
   try {
     const cfg = await API.get('/api/mqtt');
-    $('mqtt-ativo').checked = !!cfg.ativo;
-    $('mqtt-host').value = cfg.host || '';
-    $('mqtt-port').value = cfg.port || 443;
-    $('mqtt-path').value = cfg.path || '';
-    $('mqtt-slug').value = cfg.clienteSlug || '';
-    $('mqtt-user').value = cfg.username || '';
-    $('mqtt-pressao-uuid').value = cfg.pressaoUuid || '';
-    $('mqtt-pressao-unidade').value = cfg.pressaoUnidade || '';
-    $('mqtt-temp-uuid').value = cfg.temperaturaUuid || '';
-    $('mqtt-temp-unidade').value = cfg.temperaturaUnidade || '';
-    $('mqtt-umid-uuid').value = cfg.umidadeUuid || '';
-    $('mqtt-umid-unidade').value = cfg.umidadeUnidade || '';
-    $('mqtt-pressao-interval').value = cfg.pressaoIntervalMs || 60000;
-    $('mqtt-pressao-delta').value = cfg.pressaoDelta || 1.0;
-    $('mqtt-temperatura-interval').value = cfg.temperaturaIntervalMs || 60000;
-    $('mqtt-temperatura-delta').value = cfg.temperaturaDelta || 1.0;
-    $('mqtt-umid-interval').value = cfg.umidadeIntervalMs || 60000;
-    $('mqtt-umid-delta').value = cfg.umidadeDelta || 2.0;
-    $('mqtt-access-id').value = '';
-    $('mqtt-access-secret').value = '';
-    $('mqtt-password').value = '';
-    $('mqtt-access-id').placeholder = cfg.accessClientIdDefinido ? 'Salvo (oculto)' : 'Client ID';
-    $('mqtt-access-secret').placeholder = cfg.accessClientSecretDefinido ? 'Salvo (oculto)' : 'Client Secret';
-    $('mqtt-password').placeholder = cfg.passwordDefinido ? 'Salvo (oculto)' : 'Senha MQTT';
+    setChecked('mqtt-ativo', cfg.ativo);
+    setVal('mqtt-host', cfg.host || '');
+    setVal('mqtt-port', cfg.port || 443);
+    setVal('mqtt-path', cfg.path || '');
+    setVal('mqtt-slug', cfg.clienteSlug || '');
+    setVal('mqtt-user', cfg.username || '');
+    setVal('mqtt-pressao-uuid', cfg.pressaoUuid || '');
+    setVal('mqtt-pressao-unidade', cfg.pressaoUnidade || '');
+    setVal('mqtt-temp-uuid', cfg.temperaturaUuid || '');
+    setVal('mqtt-temp-unidade', cfg.temperaturaUnidade || '');
+    setVal('mqtt-umid-uuid', cfg.umidadeUuid || '');
+    setVal('mqtt-umid-unidade', cfg.umidadeUnidade || '');
+    setVal('mqtt-pressao-interval', cfg.pressaoIntervalMs || 60000);
+    setVal('mqtt-pressao-delta', cfg.pressaoDelta || 1.0);
+    setVal('mqtt-temperatura-interval', cfg.temperaturaIntervalMs || 60000);
+    setVal('mqtt-temperatura-delta', cfg.temperaturaDelta || 1.0);
+    setVal('mqtt-umid-interval', cfg.umidadeIntervalMs || 60000);
+    setVal('mqtt-umid-delta', cfg.umidadeDelta || 2.0);
+    setVal('mqtt-access-id', '');
+    setVal('mqtt-access-secret', '');
+    setVal('mqtt-password', '');
+    const accessId = $('mqtt-access-id');
+    const accessSecret = $('mqtt-access-secret');
+    const password = $('mqtt-password');
+    if (accessId) accessId.placeholder = cfg.accessClientIdDefinido ? 'Salvo (oculto)' : 'Client ID';
+    if (accessSecret) accessSecret.placeholder = cfg.accessClientSecretDefinido ? 'Salvo (oculto)' : 'Client Secret';
+    if (password) password.placeholder = cfg.passwordDefinido ? 'Salvo (oculto)' : 'Senha MQTT';
     renderMqttStatus(cfg.status);
     setOnline(true);
   } catch (error) {
-    setOnline(false);
+    const msg = $('mqtt-msg');
+    if (msg) {
+      msg.textContent = 'Sem resposta do dispositivo (' + error.message + '). Verifique a rede e recarregue.';
+      msg.className = 'cfg-status error';
+    }
   }
 }
 
@@ -425,7 +454,7 @@ async function refreshMqttStatus() {
     renderMqttStatus(cfg.status);
     setOnline(true);
   } catch (error) {
-    setOnline(false);
+    // O indicador Conectado/Desconectado e responsabilidade do poll de sensores.
   }
 }
 
@@ -461,7 +490,6 @@ async function saveMqtt() {
   } catch (error) {
     $('mqtt-msg').textContent = 'Erro ao salvar MQTT: ' + error.message;
     $('mqtt-msg').className = 'cfg-status error';
-    setOnline(false);
   }
 }
 
@@ -487,11 +515,24 @@ function init() {
   $('cfg-sys-info').addEventListener('click', fetchSystemInfo);
   $('cfg-restart').addEventListener('click', restart);
 
-  fetchSensors();
-  loadConfig();
-  loadWifi();
-  fetchSystemInfo();
-  setInterval(fetchSensors, 2000);
+  // O ESP32 atende uma requisicao por vez: carrega em serie.
+  (async () => {
+    await fetchSensors();
+    await loadConfig();
+    await loadWifi();
+    await fetchSystemInfo();
+  })();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (sensorTimer) {
+        clearTimeout(sensorTimer);
+        sensorTimer = null;
+      }
+    } else if (!sensorTimer) {
+      fetchSensors();
+    }
+  });
 }
 
 init();

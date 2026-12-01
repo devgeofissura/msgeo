@@ -100,6 +100,7 @@ bool MqttService::saveConfig(const MqttConfig& cfg) {
   if (written != sizeof(stored)) return false;
 
   _cfg = stored;
+  _reconnectMs = 5000;
   applyConfig();
   return true;
 }
@@ -130,11 +131,19 @@ void MqttService::applyConfig() {
     headers += "\r\n";
   }
   _ws.setExtraHeaders(headers.c_str());
-  _ws.setReconnectInterval(5000);
+  _ws.setReconnectInterval(_reconnectMs);
   _ws.setInsecure();
 
-  delay(2000);
+  // Sem delay(): o connect acontece no proximo _ws.loop(), liberando o HTTP.
   _ws.beginSSL(_cfg.host, _cfg.port, _cfg.path, nullptr, "mqtt");
+}
+
+void MqttService::bumpBackoff() {
+  // Broker fora do ar: evita rajada de handshakes TLS que travam o painel web.
+  _reconnectMs = _reconnectMs >= 60000 ? 60000 : _reconnectMs * 2;
+  Serial.print("WS: proxima tentativa em ");
+  Serial.print(_reconnectMs / 1000);
+  Serial.println("s");
 }
 
 void MqttService::loop() {
@@ -153,6 +162,7 @@ void MqttService::loop() {
     Serial.print("WS: watchdog sem resposta do broker, uptime=");
     Serial.print(now / 1000);
     Serial.println("s");
+    bumpBackoff();
     applyConfig();
     return;
   }
@@ -161,6 +171,7 @@ void MqttService::loop() {
       _lastError.indexOf("connack") < 0 && now - _lastRxMs > 30000) {
     _lastError = "sem_connack";
     Serial.println("WS: watchdog sem CONNACK, reconectando");
+    bumpBackoff();
     applyConfig();
     return;
   }
@@ -183,6 +194,7 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
   switch (type) {
     case WStype_CONNECTED:
       _wsConnected = true;
+      _reconnectMs = 5000;
       _lastError = "";
       Serial.println("WS: CONNECTED");
       _pendingConnect = true;

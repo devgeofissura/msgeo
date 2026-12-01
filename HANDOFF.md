@@ -365,3 +365,29 @@ O firmware tenta reconectar automaticamente. Basta reiniciar o ESP32 (comando se
 - Pendente:
 - Atenção:
 ```
+
+### 2026-12-01 — servidor Windows (PC com ESP32) — pesca: recomendação imediata baseada na pressão absoluta
+
+**Feito**
+- `EnvironmentAdvisor::fishingAdvice()` reescrito: quando não há histórico de tendência suficiente (`trendReady == false`), já recomenda com base na pressão absoluta atual (< 1000 hPa = ruim/tempestade; 1012-1018 hPa = bom/ideal; > 1018 hPa = regular/ruim). Antes só mostrava "sem dados / Aguardando pressao..." após ~31 min de histórico.
+- Quando há tendência: regras refinadas (queda rápida < -1.0 hPa = otimo/frenesi pré-frente; queda lenta = otimo; estável 1012-1018 = bom; estável fora da faixa = regular; subida rápida > +1.0 = ruim; subida lenta = dificil; > 1030 hPa = ruim).
+- `DisplayService::render()` agora mostra a recomendação de pescaria no OLED (linha de avisos, 57 px) quando não há alerta ativo e não há avisos de boot em exibição.
+- `/api/wifi` agora expõe o estado real do rádio: `staConectado`, `staIp`, `staRssi`, `apAtivo`, `apIp` (além de `mode`, `ssid`, `staSsid`, `apSsid`). Antes mostrava apenas o salvo no NVS.
+- `connectGeoServerWiFi()` salva a rede que funcionou no NVS (`msa-wifi` namespace, modo/ssid/pass) para o próximo boot conectar direto.
+- `retryStaConnection()` cancela o `begin` pendente e reinicia a conexão quando o IDF recusa ("sta is connecting"); usado pelo `checkWifiLink()` no loop.
+- `checkWifiLink()` reescrito: não derruba o STA para AP apenas por perda momentânea; mantém AP `msgeo` sempre ativo e tenta reconectar o STA a cada 20 s se nunca conectou, ou a cada 15 s após perda.
+- `msa.ino`: boot imprime o SSID real que está tentando conectar (`Falha Wi-Fi cfg em <ssid>`); `WiFi.setSleep(false)` e `WiFi.setTxPower(WIFI_POWER_11dBm)` mantidos antes do AP.
+
+**Validado**
+- Compila: `1319424 bytes (41%) flash`, `56080 bytes (17%) RAM` (`PartitionScheme=huge_app`).
+- Upload na `COM5` com `Hash of data verified`.
+- Boot serial: `Wi-Fi conectado. IP: 10.126.251.51`, NTP sincronizado, MQTT CONNECTED + CONNACK ok, `mqttConectado=1`, `mqttPublicacoes=1`.
+- `http://10.126.251.51/api/wifi` → `{"mode":"sta","ssid":"geoserver","staConectado":true,"staIp":"10.126.251.51","staRssi":-55,"apSsid":"msgeo","apAtivo":true,"apIp":"192.168.4.1","configured":true}` — 85 ms.
+- `http://10.126.251.51/api/system/info` → 200, ~29 ms, `wifiMode:"sta"`, `wifiApAtivo:true`, `ip:"10.126.251.51"`.
+- `http://10.126.251.51/api/sensors` → `fishing:{trend:"sem dados",activity:"ruim",recommendation:"Pressao baixa (tempestade). Peixes menos ativos."}` com pressão 949 hPa (sem histórico ainda).
+- `http://10.126.251.51/api/mqtt` → 200, `wsConectado:true`, `mqttConectado:true`, `publicacoes:1`, `acks:3`, `ntpSincronizado:true`.
+- OLED: `STA M+` no cabeçalho; pressão e sensores nas linhas; quando não há alerta, linha de avisos mostra recomendação de pescaria.
+
+**Pendente**
+- Queda periódica do WebSocket/MQTT após muito tempo (já visto ~514 pubs / 1512 acks). O watchdog cobre a recuperação; falta confirmar a causa com o log de `WS: DISCONNECTED ... uptime=... heap=...`.
+- ESP32 ainda tenta primeiro o SSID salvo no NVS (`pmt-geral`) e só depois cai para `geoserver`; o comando `G` resolve em campo.

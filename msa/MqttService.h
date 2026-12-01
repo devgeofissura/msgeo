@@ -82,6 +82,7 @@ private:
   uint32_t _lastPingMs = 0;
   uint32_t _wsPingMs = 0;
   uint32_t _lastRxMs = 0;
+  uint32_t _reconnectMs = 5000;
   uint32_t _published = 0;
   uint32_t _acked = 0;
   String _lastPublish;
@@ -89,6 +90,7 @@ private:
 
   void loadConfig();
   void applyConfig();
+  void bumpBackoff();
   void onWsEvent(WStype_t type, uint8_t* payload, size_t length);
 
   void sendConnect();
