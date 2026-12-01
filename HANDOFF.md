@@ -192,6 +192,23 @@ Executar em ordem e registrar o resultado ao final:
 
 **Status:** MQTT está funcionando e publicando leituras. Monitorar se a conexão permanece estável ou cai após algum tempo (como visto anteriormente: 514 pub / 1512 acks antes de desconectar).
 
+### 2026-12-01 — servidor Windows (PC com ESP32) — WebSocket conectado confirmado no painel web
+
+- Painel web: WebSocket conectado confirmado (M+ no OLED também).
+- Firmware `52f1394` estável na COM5: `1309856 bytes (99% flash)`, `exit 0`.
+- `.env.mqtt` e `msa/local_secrets.h` (senha 17 chars) presentes.
+
+**Resultado do teste:**
+- Wi-Fi `geoserver` conectado: IP `10.16.217.51`.
+- NTP sincronizado: OK.
+- Sensores AHT20 + BMP280 OK.
+- MQTT WebSocket: CONECTADO. OLED mostra `M+` (MQTT conectado) no canto superior direito.
+- `saude` linha serial: `mqttConectado=1`, `mqttPublicacoes` aumentando.
+- Comandos seriais: `q` mostra `wsConectado: true`, `mqttConectado: true`, `publicacoes` aumentando.
+- Painel web: WebSocket conectado confirmado.
+
+**Status:** MQTT está funcionando e publicando leituras. Monitorar se a conexão permanece estável ou cai após algum tempo (como visto anteriormente: 514 pub / 1512 acks antes de desconectar).
+
 
 
 ## Mudanca Opção 3 — Desabilitar Cloudflare Access para /device/mqtt
