@@ -16,9 +16,10 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
 
 ## Estado atual
 
-- **Atualizado em:** 2026-12-01 (servidor Windows, `D:\Tech\dev`)
-- **Commit:** o mais recente em `git log -1` (`main` igual a `origin/main`);
-  firmware com publicacao MQTT por sensor e intervalos/delta configuraveis.
+- **Atualizado em:** 2026-12-01 (servidor Windows, `E:\dev`)
+- **Commit:** `12b9eae` (`main` igual a `origin/main`, árvore limpa); firmware
+  com publicacao MQTT por sensor, intervalos/delta configuraveis, pesca e
+  Wi-Fi validados no PC da placa.
 - **Firmware:** compila com `1314140` bytes de flash (41%) e `56040` de RAM
   (17%) usando `PartitionScheme=huge_app` (o FQBN `esp32:esp32:esp32` puro
   nao cabe mais).
@@ -96,6 +97,20 @@ Executar em ordem e registrar o resultado ao final:
   `wss: true, connack: true, puback: true`.
 
 ## Histórico
+
+### 2026-12-01 — servidor Windows (`E:\dev`) — pull para `12b9eae`
+
+- `git fetch origin` + `git status --short --branch`: local em `78b432d`,
+  16 commits atrás de `origin/main`.
+- `git pull --ff-only origin main`: `78b432d..12b9eae`, sem conflitos.
+- Mudanças recebidas do PC da placa: `DEPLOY_OUTRO_PC.md` (guia completo de
+  implantação), pesca com recomendação imediata, `/api/wifi` com estado real,
+  retry Wi-Fi, publicação por sensor com intervalo/delta, watchdog MQTT e
+  correções deCONNECT/reconexão.
+- Nenhuma alteração local própria nesta máquina; segredos locais
+  (`.env.mqtt`, `msa/local_secrets.h`) permanecem fora do git.
+- Próximo passo: registrar o resultado final do ESP32 no handoff quando o PC
+  da placa confirmar estabilidade após o deploy (`12c2215` ou mais recente).
 
 ### 2026-11-30 — servidor Windows — teste ESP32: Wi-Fi OK, MQTT em investigação
 
