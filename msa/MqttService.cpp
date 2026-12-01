@@ -220,11 +220,11 @@ void MqttService::sendConnect() {
   out += static_cast<size_t>(p - body);
 
   size_t packetLen = static_cast<size_t>(out - packet);
-  Serial.print("WS: CONNECT packet len=");
+  Serial.print("WS: CONNECT len=");
   Serial.println(packetLen);
 
   bool ok = _ws.sendBIN(packet, packetLen);
-  Serial.print("WS: CONNECT enviado, ok=");
+  Serial.print("WS: CONNECT ok=");
   Serial.println(ok ? "true" : "false");
 }
 
@@ -235,18 +235,6 @@ void MqttService::sendPing() {
 }
 
 void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
-  Serial.print("WS: BIN recebido, tipo=0x");
-  Serial.print(payload[0], HEX);
-  Serial.print(", len=");
-  Serial.println(length);
-  Serial.print("WS: BIN dump: ");
-  for (size_t i = 0; i < length && i < 32; i++) {
-    if (payload[i] < 0x10) Serial.print('0');
-    Serial.print(payload[i], HEX);
-    Serial.print(' ');
-  }
-  Serial.println();
-
   if (length >= 4 && payload[0] == 0x20) {
     if (payload[3] == 0x00) {
       _mqttConnected = true;
@@ -264,9 +252,8 @@ void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
   }
   if (length >= 2 && payload[0] == 0x40) {
     _acked++;
-    Serial.println("WS: PUBACK recebido");
-    return;
   }
+  return;
 }
 
 bool MqttService::publishField(const char* campo, const char* uuid,

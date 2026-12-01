@@ -1,4 +1,4 @@
-#include <WiFi.h>
+﻿#include <WiFi.h>
 #include <esp_system.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
@@ -367,30 +367,6 @@ void loop() {
         setCfgField(cfgSerialAtual().umidadeUuid,
                     sizeof(cfgSerial.umidadeUuid), '3');
         break;
-      case 'G': {
-        Serial.println("Conectando em geoserver via comando serial...");
-        WiFi.setAutoReconnect(false);
-        WiFi.disconnect(true, false, 1000);
-        delay(100);
-        WiFi.mode(WIFI_STA);
-        WiFi.begin(MSA_GEO_WIFI_SSID, MSA_GEO_WIFI_PASS);
-        uint32_t t0 = millis();
-        while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
-          delay(250);
-          Serial.print(".");
-        }
-        Serial.println();
-        if (WiFi.status() == WL_CONNECTED) {
-          Serial.println("Conectado em geoserver!");
-        } else {
-          Serial.println("Falha ao conectar em geoserver");
-        }
-        break;
-      }
-        Serial.println(mqttService.saveConfig(cfgSerialAtual())
-                           ? "CFG MQTT SALVA" : "CFG MQTT FALHOU");
-        cfgSerialCarregada = false;
-        break;
       case 'i': {
         EnvironmentReading r = sensorService.reading();
         Serial.print("AHT20: "); Serial.println(r.ahtOk ? "ok" : "ausente");
@@ -441,3 +417,4 @@ void loop() {
     }
   }
 }
+
