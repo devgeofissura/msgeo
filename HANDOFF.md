@@ -16,11 +16,12 @@ começar, e registre uma nova entrada ao terminar — sempre antes/depois de
 
 ## Estado atual
 
-- **Atualizado em:** 2026-11-30 (servidor Windows, `E:\dev`)
-- **Commit:** o mais recente em `git log -1` (`main` igual a `origin/main`,
-  árvore limpa); firmware em `bd2254b`.
-- **Firmware:** compila com `1303728` bytes de flash (99%) e `55968` de RAM
-  (17%); `exit 0`. FQBN `esp32:esp32:esp32`.
+- **Atualizado em:** 2026-12-01 (servidor Windows, `D:\Tech\dev`)
+- **Commit:** o mais recente em `git log -1` (`main` igual a `origin/main`);
+  firmware com publicacao MQTT por sensor e intervalos/delta configuraveis.
+- **Firmware:** compila com `1314140` bytes de flash (41%) e `56040` de RAM
+  (17%) usando `PartitionScheme=huge_app` (o FQBN `esp32:esp32:esp32` puro
+  nao cabe mais).
 - **Serviços no servidor:** Mosquitto, `MQTT Sensor Writer` e `cloudflared`
   ativos.
 - **Validação externa:** `node check-mqtt-externo.js` em `mqtt-web` retornou
@@ -208,6 +209,51 @@ Executar em ordem e registrar o resultado ao final:
 - Painel web: WebSocket conectado confirmado.
 
 **Status:** MQTT está funcionando e publicando leituras. Monitorar se a conexão permanece estável ou cai após algum tempo (como visto anteriormente: 514 pub / 1512 acks antes de desconectar).
+
+### 2026-12-01 — servidor Windows (PC com ESP32) — publicação por sensor (intervalo + delta) e comandos seriais `G`/`E`/`W`
+
+**Feito**
+- `MqttConfig` ganhou `pressaoIntervalMs`, `temperaturaIntervalMs`,
+  `umidadeIntervalMs`, `pressaoDelta`, `temperaturaDelta`, `umidadeDelta`
+  (padrões 60000 ms e 1.0 hPa / 1.0 °C / 2.0 %).
+- `publishField()` aplica o gating por campo: só publica quando passou o
+  intervalo **ou** a variação passou do delta. A primeira leitura após o
+  CONNACK publica imediatamente. Guardas de sanidade: intervalo mínimo
+  1000 ms e delta negativo tratado como 0.
+- `configJson()`/`handleMqttPost()` passaram a serializar e aceitar os seis
+  campos (o painel web relê o que foi salvo); valores limitados a
+  1000–3600000 ms e delta 0–1000.
+- Painel web: card “Publicacao por sensor” com intervalo e delta por sensor
+  (`msa/web/index.html`, `msa/web/js/app.js` e `msa/WebAssets.h` regenerado
+  por `msa/tools/generate_web_assets.ps1`). Corrigido o `for` do label de
+  umidade (`mqtt-umid-interval`).
+- Comandos seriais restaurados em `msa.ino`: `G` (forçar `geoserver` sem
+  reiniciar), `E` (ativar MQTT e salvar na NVS) e `W` (persistir a config
+  montada por `A/B/P/S/1/2/3`), com as linhas no help de boot.
+
+**Validado**
+- Build `huge_app`: `1314140 bytes (41%)`, `56040` de RAM (17%); upload na
+  `COM5` com `Hash of data verified`.
+- `scripts/apply-mqtt-serial.ps1` → `CFG A/B/P/S/2/3 ok` + `CFG MQTT SALVA`.
+- `POST /api/mqtt` com 15000 ms: `publicacoes` subiu 3 → 4 em 40 s e
+  `acks` 9 → 12; restaurado para 60000 ms e `publicacoes` seguiu em ~1/min.
+- `GET http://msa.local/api/mqtt` retorna `ativo/wsConectado/mqttConectado:
+  true`, `erro: ""` e os seis campos de intervalo/delta com os valores
+  salvos.
+- Depois de regravar e reiniciar, `publicacoes` 1 → 3 em ~2 min (um ciclo
+  por minuto), `acks` 3 → 9, sem erro.
+- `node scripts/check-mqtt-externo.js`: `wss: true`, `connack: true`,
+  `puback: true` (`gravado: null` porque o script não recebe `DATABASE_URL`
+  nesta máquina — é o esperado).
+
+**Pendente**
+- Queda periódica do WebSocket/MQTT após muito tempo (já visto ~514 pubs /
+  1512 acks). PINGREQ é enviado a cada 30 s com keep-alive de 60 s; falta
+  instrumentar `WStype_DISCONNECTED` com hora e contador para achar o
+  gatilho (timeout do Cloudflare, heap ou broker).
+- ESP32 ainda tenta primeiro o SSID salvo no NVS (`pmt-geral`) e só depois
+  cai para `geoserver`; o comando `G` resolve em campo.
+- Em AP `msgeo` (sem internet) `ntpSincronizado: false` é esperado.
 
 
 

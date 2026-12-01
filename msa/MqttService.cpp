@@ -288,6 +288,10 @@ bool MqttService::publishField(const char* campo, const char* uuid,
     lastPubMs = &_lastUmidadePublishMs;
   }
 
+  // Sanidade: nunca publicar em rajada nem com delta negativo.
+  if (intervalMs < 1000) intervalMs = 1000;
+  if (delta < 0.0f) delta = 0.0f;
+
   // Se não passou o intervalo mínimo e não há mudança drástica, não publicar
   if (*lastSet && (now - *lastPubMs < intervalMs)) {
     float diff = fabsf(valor - *lastVal);
@@ -419,7 +423,7 @@ String MqttService::statusJson() const {
 }
 
 String MqttService::configJson() const {
-  DynamicJsonDocument doc(1024);
+  DynamicJsonDocument doc(1536);
   doc["ativo"] = _cfg.ativo == 1;
   doc["host"] = _cfg.host;
   doc["port"] = _cfg.port;
@@ -435,6 +439,12 @@ String MqttService::configJson() const {
   doc["pressaoUnidade"] = _cfg.pressaoUnidade;
   doc["temperaturaUnidade"] = _cfg.temperaturaUnidade;
   doc["umidadeUnidade"] = _cfg.umidadeUnidade;
+  doc["pressaoIntervalMs"] = _cfg.pressaoIntervalMs;
+  doc["pressaoDelta"] = _cfg.pressaoDelta;
+  doc["temperaturaIntervalMs"] = _cfg.temperaturaIntervalMs;
+  doc["temperaturaDelta"] = _cfg.temperaturaDelta;
+  doc["umidadeIntervalMs"] = _cfg.umidadeIntervalMs;
+  doc["umidadeDelta"] = _cfg.umidadeDelta;
 
   JsonObject status = doc.createNestedObject("status");
   status["ativo"] = _cfg.ativo == 1;

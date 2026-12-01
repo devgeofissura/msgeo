@@ -394,6 +394,37 @@ void DashboardService::handleMqttPost() {
   getStr("pressaoUnidade", cfg.pressaoUnidade, sizeof(cfg.pressaoUnidade));
   getStr("temperaturaUnidade", cfg.temperaturaUnidade, sizeof(cfg.temperaturaUnidade));
   getStr("umidadeUnidade", cfg.umidadeUnidade, sizeof(cfg.umidadeUnidade));
+  auto clampInterval = [](unsigned long v) {
+    if (v < 1000UL) return 1000UL;
+    if (v > 3600000UL) return 3600000UL;
+    return v;
+  };
+  auto clampDelta = [](float v) {
+    if (v < 0.0f) return 0.0f;
+    if (v > 1000.0f) return 1000.0f;
+    return v;
+  };
+  if (doc.containsKey("pressaoIntervalMs")) {
+    cfg.pressaoIntervalMs =
+        clampInterval(doc["pressaoIntervalMs"].as<unsigned long>());
+  }
+  if (doc.containsKey("pressaoDelta")) {
+    cfg.pressaoDelta = clampDelta(doc["pressaoDelta"].as<float>());
+  }
+  if (doc.containsKey("temperaturaIntervalMs")) {
+    cfg.temperaturaIntervalMs =
+        clampInterval(doc["temperaturaIntervalMs"].as<unsigned long>());
+  }
+  if (doc.containsKey("temperaturaDelta")) {
+    cfg.temperaturaDelta = clampDelta(doc["temperaturaDelta"].as<float>());
+  }
+  if (doc.containsKey("umidadeIntervalMs")) {
+    cfg.umidadeIntervalMs =
+        clampInterval(doc["umidadeIntervalMs"].as<unsigned long>());
+  }
+  if (doc.containsKey("umidadeDelta")) {
+    cfg.umidadeDelta = clampDelta(doc["umidadeDelta"].as<float>());
+  }
   getSecret("accessClientId", cfg.accessClientId, sizeof(cfg.accessClientId));
   getSecret("accessClientSecret", cfg.accessClientSecret, sizeof(cfg.accessClientSecret));
   getSecret("password", cfg.password, sizeof(cfg.password));

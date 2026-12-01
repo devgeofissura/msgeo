@@ -380,6 +380,12 @@ async function loadMqtt() {
     $('mqtt-temp-unidade').value = cfg.temperaturaUnidade || '';
     $('mqtt-umid-uuid').value = cfg.umidadeUuid || '';
     $('mqtt-umid-unidade').value = cfg.umidadeUnidade || '';
+    $('mqtt-pressao-interval').value = cfg.pressaoIntervalMs || 60000;
+    $('mqtt-pressao-delta').value = cfg.pressaoDelta || 1.0;
+    $('mqtt-temperatura-interval').value = cfg.temperaturaIntervalMs || 60000;
+    $('mqtt-temperatura-delta').value = cfg.temperaturaDelta || 1.0;
+    $('mqtt-umid-interval').value = cfg.umidadeIntervalMs || 60000;
+    $('mqtt-umid-delta').value = cfg.umidadeDelta || 2.0;
     $('mqtt-access-id').value = '';
     $('mqtt-access-secret').value = '';
     $('mqtt-password').value = '';
@@ -440,7 +446,13 @@ async function saveMqtt() {
       temperaturaUuid: $('mqtt-temp-uuid').value.trim(),
       temperaturaUnidade: $('mqtt-temp-unidade').value.trim() || 'C',
       umidadeUuid: $('mqtt-umid-uuid').value.trim(),
-      umidadeUnidade: $('mqtt-umid-unidade').value.trim() || '%'
+      umidadeUnidade: $('mqtt-umid-unidade').value.trim() || '%',
+      pressaoIntervalMs: Number($('mqtt-pressao-interval').value) || 60000,
+      pressaoDelta: Number($('mqtt-pressao-delta').value) || 1.0,
+      temperaturaIntervalMs: Number($('mqtt-temperatura-interval').value) || 60000,
+      temperaturaDelta: Number($('mqtt-temperatura-delta').value) || 1.0,
+      umidadeIntervalMs: Number($('mqtt-umid-interval').value) || 60000,
+      umidadeDelta: Number($('mqtt-umid-delta').value) || 2.0
     });
     $('mqtt-msg').textContent = 'MQTT salvo. Reconectando...';
     $('mqtt-msg').className = 'cfg-status';

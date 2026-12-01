@@ -176,6 +176,17 @@ static const char* index_html = R"rawliteral(
         </div>
 
         <div class="card mqtt-card">
+          <div class="card-title">Publicacao por sensor</div>
+          <div class="config-row"><label for="mqtt-pressao-interval">Intervalo pressao (ms)</label><input type="number" id="mqtt-pressao-interval" class="cfg-input" min="1000" max="3600000" value="60000"></div>
+          <div class="config-row"><label for="mqtt-pressao-delta">Delta pressao (hPa)</label><input type="number" id="mqtt-pressao-delta" class="cfg-input" min="0" max="100" step="0.1" value="1.0"></div>
+          <div class="config-row"><label for="mqtt-temperatura-interval">Intervalo temperatura (ms)</label><input type="number" id="mqtt-temperatura-interval" class="cfg-input" min="1000" max="3600000" value="60000"></div>
+          <div class="config-row"><label for="mqtt-temperatura-delta">Delta temperatura (C)</label><input type="number" id="mqtt-temperatura-delta" class="cfg-input" min="0" max="100" step="0.1" value="1.0"></div>
+          <div class="config-row"><label for="mqtt-umid-interval">Intervalo umidade (ms)</label><input type="number" id="mqtt-umid-interval" class="cfg-input" min="1000" max="3600000" value="60000"></div>
+          <div class="config-row"><label for="mqtt-umidade-delta">Delta umidade (%)</label><input type="number" id="mqtt-umid-delta" class="cfg-input" min="0" max="100" step="0.1" value="2.0"></div>
+          <div class="data-note">Intervalo minimo entre publicacoes. Se mudar mais que o delta, publica imediatamente.</div>
+        </div>
+
+        <div class="card mqtt-card">
           <div class="card-title">Cloudflare Access</div>
           <div class="config-row"><label for="mqtt-access-id">Client ID</label><input type="password" id="mqtt-access-id" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
           <div class="config-row"><label for="mqtt-access-secret">Client Secret</label><input type="password" id="mqtt-access-secret" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
@@ -798,6 +809,12 @@ async function loadMqtt() {
     $('mqtt-temp-unidade').value = cfg.temperaturaUnidade || '';
     $('mqtt-umid-uuid').value = cfg.umidadeUuid || '';
     $('mqtt-umid-unidade').value = cfg.umidadeUnidade || '';
+    $('mqtt-pressao-interval').value = cfg.pressaoIntervalMs || 60000;
+    $('mqtt-pressao-delta').value = cfg.pressaoDelta || 1.0;
+    $('mqtt-temperatura-interval').value = cfg.temperaturaIntervalMs || 60000;
+    $('mqtt-temperatura-delta').value = cfg.temperaturaDelta || 1.0;
+    $('mqtt-umid-interval').value = cfg.umidadeIntervalMs || 60000;
+    $('mqtt-umid-delta').value = cfg.umidadeDelta || 2.0;
     $('mqtt-access-id').value = '';
     $('mqtt-access-secret').value = '';
     $('mqtt-password').value = '';
@@ -858,7 +875,13 @@ async function saveMqtt() {
       temperaturaUuid: $('mqtt-temp-uuid').value.trim(),
       temperaturaUnidade: $('mqtt-temp-unidade').value.trim() || 'C',
       umidadeUuid: $('mqtt-umid-uuid').value.trim(),
-      umidadeUnidade: $('mqtt-umid-unidade').value.trim() || '%'
+      umidadeUnidade: $('mqtt-umid-unidade').value.trim() || '%',
+      pressaoIntervalMs: Number($('mqtt-pressao-interval').value) || 60000,
+      pressaoDelta: Number($('mqtt-pressao-delta').value) || 1.0,
+      temperaturaIntervalMs: Number($('mqtt-temperatura-interval').value) || 60000,
+      temperaturaDelta: Number($('mqtt-temperatura-delta').value) || 1.0,
+      umidadeIntervalMs: Number($('mqtt-umid-interval').value) || 60000,
+      umidadeDelta: Number($('mqtt-umid-delta').value) || 2.0
     });
     $('mqtt-msg').textContent = 'MQTT salvo. Reconectando...';
     $('mqtt-msg').className = 'cfg-status';

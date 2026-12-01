@@ -308,6 +308,8 @@ void setup() {
   Serial.println("  t = hora do dispositivo (NTP, Brasilia UTC-3)");
   Serial.println("  q = status MQTT (conexao, publicacoes, acks)");
   Serial.println("  A/B/P/S/1/2/3/W = configurar MQTT via serial");
+  Serial.println("  G = conectar na rede geoserver");
+  Serial.println("  E = ativar MQTT e salvar");
   Serial.println("  r = reiniciar");
   Serial.println();
 }
@@ -339,6 +341,27 @@ void loop() {
         Serial.print("MQTT: ");
         Serial.println(mqttService.configJson());
         break;
+      case 'G': {
+        // Forca a rede fixa "geoserver" sem reiniciar o ESP32.
+        Serial.println("Forcando Wi-Fi geoserver...");
+        wifiFallbackAp = false;
+        const bool ok = connectGeoServerWiFi();
+        if (ok) {
+          wifiWasConnected = true;
+          lastWifiLostMs = 0;
+        }
+        Serial.println(ok ? "geoserver OK" : "geoserver FALHOU");
+        break;
+      }
+      case 'E': {
+        // Ativa a publicacao MQTT e persiste na NVS.
+        MqttConfig cfgMqtt = cfgSerialAtual();
+        cfgMqtt.ativo = 1;
+        cfgSerial = cfgMqtt;
+        const bool ok = mqttService.saveConfig(cfgMqtt);
+        Serial.println(ok ? "MQTT ativado e salvo" : "MQTT falhou ao salvar");
+        break;
+      }
       case 'A':
         setCfgField(cfgSerialAtual().accessClientId,
                     sizeof(cfgSerial.accessClientId), 'A');
@@ -367,6 +390,13 @@ void loop() {
         setCfgField(cfgSerialAtual().umidadeUuid,
                     sizeof(cfgSerial.umidadeUuid), '3');
         break;
+      case 'W': {
+        // Persiste a configuracao MQTT montada pelos comandos A/B/P/S/1/2/3.
+        const bool ok = mqttService.saveConfig(cfgSerialAtual());
+        cfgSerialCarregada = false;
+        Serial.println(ok ? "CFG MQTT SALVA" : "CFG MQTT FALHOU");
+        break;
+      }
       case 'i': {
         EnvironmentReading r = sensorService.reading();
         Serial.print("AHT20: "); Serial.println(r.ahtOk ? "ok" : "ausente");
