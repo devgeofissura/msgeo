@@ -260,6 +260,42 @@ bool MqttService::publishField(const char* campo, const char* uuid,
                                const char* unidade, float valor) {
   if (!_mqttConnected || !uuid || !*uuid) return false;
 
+  // Verificar intervalo mínimo e mudança drástica
+  uint32_t now = millis();
+  uint32_t intervalMs = 60000;  // padrão 1 min
+  float delta = 0.0f;
+  bool* lastSet = nullptr;
+  float* lastVal = nullptr;
+  uint32_t* lastPubMs = nullptr;
+
+  if (strcmp(campo, "pressao") == 0) {
+    intervalMs = _cfg.pressaoIntervalMs;
+    delta = _cfg.pressaoDelta;
+    lastSet = &_lastPressaoSet;
+    lastVal = &_lastPressaoVal;
+    lastPubMs = &_lastPressaoPublishMs;
+  } else if (strcmp(campo, "temperatura") == 0) {
+    intervalMs = _cfg.temperaturaIntervalMs;
+    delta = _cfg.temperaturaDelta;
+    lastSet = &_lastTemperaturaSet;
+    lastVal = &_lastTemperaturaVal;
+    lastPubMs = &_lastTemperaturaPublishMs;
+  } else if (strcmp(campo, "umidade") == 0) {
+    intervalMs = _cfg.umidadeIntervalMs;
+    delta = _cfg.umidadeDelta;
+    lastSet = &_lastUmidadeSet;
+    lastVal = &_lastUmidadeVal;
+    lastPubMs = &_lastUmidadePublishMs;
+  }
+
+  // Se não passou o intervalo mínimo e não há mudança drástica, não publicar
+  if (*lastSet && (now - *lastPubMs < intervalMs)) {
+    float diff = fabsf(valor - *lastVal);
+    if (diff < delta) {
+      return false;  // muito cedo e mudança pequena
+    }
+  }
+
   char topic[128];
   snprintf(topic, sizeof(topic), "geofissura/%s/sensors/%s", _cfg.clienteSlug, uuid);
 
@@ -309,6 +345,22 @@ bool MqttService::publishField(const char* campo, const char* uuid,
   _packetId++;
   if (_packetId == 0) _packetId = 1;
   _lastPublish = _time && _time->synced() ? _time->isoLocal() : String("--");
+
+  // Salvar último valor e tempo de publicação por sensor
+  if (strcmp(campo, "pressao") == 0) {
+    _lastPressaoVal = valor;
+    _lastPressaoPublishMs = millis();
+    _lastPressaoSet = true;
+  } else if (strcmp(campo, "temperatura") == 0) {
+    _lastTemperaturaVal = valor;
+    _lastTemperaturaPublishMs = millis();
+    _lastTemperaturaSet = true;
+  } else if (strcmp(campo, "umidade") == 0) {
+    _lastUmidadeVal = valor;
+    _lastUmidadePublishMs = millis();
+    _lastUmidadeSet = true;
+  }
+
   return true;
 }
 

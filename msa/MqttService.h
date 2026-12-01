@@ -26,6 +26,12 @@ struct MqttConfig {
   char     pressaoUnidade[16]   = "mm";
   char     temperaturaUnidade[16] = "C";
   char     umidadeUnidade[16]   = "%";
+  uint32_t pressaoIntervalMs      = 60000;   // 1 min padrão
+  uint32_t temperaturaIntervalMs  = 60000;   // 1 min padrão
+  uint32_t umidadeIntervalMs      = 60000;   // 1 min padrão
+  float    pressaoDelta           = 1.0f;    // hPa - mudança drástica
+  float    temperaturaDelta       = 1.0f;    // °C - mudança drástica
+  float    umidadeDelta           = 2.0f;    // % - mudança drástica
 };
 
 class MqttService {
@@ -64,6 +70,15 @@ private:
   uint16_t _packetId = 1;
   uint32_t _seq = 0;
   uint32_t _lastPublishMs = 0;
+  uint32_t _lastPressaoPublishMs = 0;
+  uint32_t _lastTemperaturaPublishMs = 0;
+  uint32_t _lastUmidadePublishMs = 0;
+  float    _lastPressaoVal = 0.0f;
+  float    _lastTemperaturaVal = 0.0f;
+  float    _lastUmidadeVal = 0.0f;
+  bool     _lastPressaoSet = false;
+  bool     _lastTemperaturaSet = false;
+  bool     _lastUmidadeSet = false;
   uint32_t _lastPingMs = 0;
   uint32_t _wsPingMs = 0;
   uint32_t _published = 0;
