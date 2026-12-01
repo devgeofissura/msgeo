@@ -230,6 +230,10 @@ Executar em ordem e registrar o resultado ao final:
 - Comandos seriais restaurados em `msa.ino`: `G` (forçar `geoserver` sem
   reiniciar), `E` (ativar MQTT e salvar na NVS) e `W` (persistir a config
   montada por `A/B/P/S/1/2/3`), com as linhas no help de boot.
+- Watchdog de conexão em `MqttService::loop()`: sem nenhum pacote do broker
+  por 90 s (PINGRESP/PUBACK) ou WebSocket aberto sem CONNACK por 30 s,
+  reaplica a config e reconecta. `WS: DISCONNECTED` agora imprime uptime e
+  `heap` para diagnosticar a queda periódica.
 
 **Validado**
 - Build `huge_app`: `1314140 bytes (41%)`, `56040` de RAM (17%); upload na
@@ -248,9 +252,9 @@ Executar em ordem e registrar o resultado ao final:
 
 **Pendente**
 - Queda periódica do WebSocket/MQTT após muito tempo (já visto ~514 pubs /
-  1512 acks). PINGREQ é enviado a cada 30 s com keep-alive de 60 s; falta
-  instrumentar `WStype_DISCONNECTED` com hora e contador para achar o
-  gatilho (timeout do Cloudflare, heap ou broker).
+  1512 acks). O watchdog cobre a recuperação; falta confirmar a causa com o
+  log de `WS: DISCONNECTED ... uptime=... heap=...` (timeout do Cloudflare,
+  heap ou broker).
 - ESP32 ainda tenta primeiro o SSID salvo no NVS (`pmt-geral`) e só depois
   cai para `geoserver`; o comando `G` resolve em campo.
 - Em AP `msgeo` (sem internet) `ntpSincronizado: false` é esperado.

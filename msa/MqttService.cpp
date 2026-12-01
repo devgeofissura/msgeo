@@ -112,6 +112,7 @@ void MqttService::applyConfig() {
   _mqttConnected = false;
   _pending = true;
   _pendingConnect = false;
+  _lastRxMs = millis();
 
   if (!_cfg.ativo || !*_cfg.host || !*_cfg.clienteSlug) {
     return;
@@ -145,6 +146,25 @@ void MqttService::loop() {
     _pendingConnect = false;
     sendConnect();
   }
+
+  // Watchdog: o broker nao respondeu nada (PINGRESP/PUBACK) por 90 s.
+  if (_mqttConnected && now - _lastRxMs > 90000) {
+    _lastError = "sem_resposta";
+    Serial.print("WS: watchdog sem resposta do broker, uptime=");
+    Serial.print(now / 1000);
+    Serial.println("s");
+    applyConfig();
+    return;
+  }
+  // WebSocket aberto, mas o CONNACK nunca chegou.
+  if (_wsConnected && !_mqttConnected && !_pendingConnect &&
+      _lastError.indexOf("connack") < 0 && now - _lastRxMs > 30000) {
+    _lastError = "sem_connack";
+    Serial.println("WS: watchdog sem CONNACK, reconectando");
+    applyConfig();
+    return;
+  }
+
   if (_mqttConnected) {
     if (now - _lastPingMs >= 30000) {
       _lastPingMs = now;
@@ -177,7 +197,10 @@ void MqttService::onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       _lastError = payload && length ? String(reinterpret_cast<char*>(payload)) : String("desconectado");
       Serial.print("WS: DISCONNECTED (");
       Serial.print(_lastError);
-      Serial.println(")");
+      Serial.print(") uptime=");
+      Serial.print(millis() / 1000);
+      Serial.print("s heap=");
+      Serial.println(ESP.getFreeHeap());
       break;
     case WStype_ERROR:
       _lastError = "erro_websocket";
@@ -235,6 +258,7 @@ void MqttService::sendPing() {
 }
 
 void MqttService::handleMqttPacket(uint8_t* payload, size_t length) {
+  _lastRxMs = millis();
   if (length >= 4 && payload[0] == 0x20) {
     if (payload[3] == 0x00) {
       _mqttConnected = true;
