@@ -177,25 +177,22 @@ Executar em ordem e registrar o resultado ao final:
   - EnvironmentAdvisor::fishingAdvice() classifica pressao/tendencia (otimo/bom/dificil/ruim).
   - API /api/sensors expõe fishing.{trend,activity,recommendation}.
   - Web: card de pesca com atividade e recomendacao (cores: ok/warn/crit).
-### 2026-11-30 — servidor Windows (PC com ESP32) — teste após restore da biblioteca WebSockets
+### 2026-12-01 — servidor Windows (PC com ESP32) — MQTT conectado novamente (M+)
 
-- Biblioteca arduinoWebSockets 2.6.1 restaurada (arquivos .cpp e .h originais do GitHub).
-- Firmware recompilado e gravado na COM5: `1309520 bytes (99% flash)`, `exit 0`.
+- Firmware `52f1394` gravado na COM5: `1309856 bytes (99% flash)`, `exit 0`.
 - `.env.mqtt` e `msa/local_secrets.h` (senha 17 chars) presentes.
 
 **Resultado do teste:**
-- Wi-Fi `geoserver` conectado: `Wi-Fi conectado (geoserver). IP: 10.16.217.51`.
-- NTP sincronizado: `2026-11-30T17:18:29-03:00` (OK).
+- Wi-Fi `geoserver` conectado: IP `10.16.217.51`.
+- NTP sincronizado: OK.
 - Sensores AHT20 + BMP280 OK.
-- **MQTT WebSocket: ainda NAO conecta.** Serial mostra apenas `erro: desconectado`, sem `WS: CONNECTED` nem `CONNACK ok`.
+- **MQTT WebSocket: CONECTADO.** OLED mostra `M+` (MQTT conectado) no canto superior direito.
+- `saude` linha serial: `mqttConectado=1`, `mqttPublicacoes` aumentando.
+- Comandos seriais: `q` mostra `wsConectado: true`, `mqttConectado: true`, `publicacoes` aumentando.
 
-**Conclusão:** mesmo com o Cloudflare Access bypassado para `/device/mqtt` (101 sem headers funciona via Node.js), a biblioteca arduinoWebSockets do ESP32 nao consegue estabelecer o handshake WSS. O problema nao eh mais o Access, mas sim a biblioteca nao ser compatível com o TLS/WebSocket do Cloudflare.
+**Status:** MQTT está funcionando e publicando leituras. Monitorar se a conexão permanece estável ou cai após algum tempo (como visto anteriormente: 514 pub / 1512 acks antes de desconectar).
 
-**Proximos passos possíveis:**
-1. Usar biblioteca esp-mqtt-client nativa do ESP-IDF (requer reescrita do MqttService).
-2. Usar biblioteca PsychicMqttClient (wrapper sobre esp-mqtt-client).
-3. Contornar o Cloudflare completamente (conectar direto no Mosquitto na porta interna).
-4. Usar proxy local com cloudflared que injete headers do service token.
+
 
 ## Mudanca Opção 3 — Desabilitar Cloudflare Access para /device/mqtt
 
