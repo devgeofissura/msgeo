@@ -433,3 +433,15 @@ ode scripts/check-mqtt-externo-fissurometro.js retornou HTTP 530 no endpoint pú
 
 - Atenção:
   - Não versionar .env.mqtt, issurometro/local_secrets.h, tokens/senhas. Senha do Geofissura informada pelo usuário não foi registrada.
+
+### 2026-12-18 - Codex (PC local) - docs modem 4G
+
+- Feito:
+  - Adicionado msa/docs/dados_modem_wifi_4g.md (notas do modem Kapbom KA-37 / APN).
+
+- Validado:
+  - Conteudo documental; sem segredos/tokens.
+
+- Pendente:
+  - Validacao em campo do fissurômetro (Wi-Fi geoserver, leitura encoder/vibracao, calibracao Z/R apos reboot, MQTT ponta a ponta WS/CONNACK/PUBACK + sensor-writer.log/Neon).
+  - Confirmar no Geofissura o cadastro de cliente/edificação/slug/UUIDs do fissurômetro (Geométrica Construtora).
