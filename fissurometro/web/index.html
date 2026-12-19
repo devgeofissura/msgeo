@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fissurometro">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <title>Fissurometro - Geofissura</title>
+  <link rel="stylesheet" href="/style.css?v=1">
+</head>
+<body>
+  <div class="app">
+    <div class="ticker" id="ticker">
+      <span class="ticker-label">Estado:</span>
+      <span class="ticker-text" id="ticker-text">Iniciando leituras...</span>
+    </div>
+
+    <header class="app-header">
+      <div class="logo">FISS</div>
+      <div class="header-center">
+        <h1 class="app-title">Fissurometro</h1>
+        <div class="header-alerts" id="header-alerts"><span class="alert-chip ok">Sem atividade</span></div>
+      </div>
+      <div class="header-actions">
+        <div id="badge-conn" class="badge offline">Desconectado</div>
+        <label class="switch fullscreen-switch">
+          <input type="checkbox" id="fs-toggle">
+          <span class="slider-round"></span>
+        </label>
+        <span class="fs-hint">Tela cheia</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="home">Painel</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="config">Config</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="mqtt">MQTT</button>
+    </nav>
+
+    <section class="panel panel-home active" id="panel-home">
+      <div class="home-wrap">
+        <div class="metrics">
+          <article class="card metric">
+            <div class="card-title">Abertura da fissura <span class="sensor-tag" id="tag-enc">ENCODER</span></div>
+            <div class="metric-value"><span id="value-mm">--</span><small>mm</small></div>
+            <div class="metric-foot">Bruto: <span id="value-raw">--</span> mm | Offset: <span id="value-offset">--</span> mm</div>
+          </article>
+          <article class="card metric">
+            <div class="card-title">Vibracao <span class="sensor-tag" id="tag-vib">VAR1.5</span></div>
+            <div class="metric-value"><span id="value-vib">--</span><small>pulsos</small></div>
+            <div class="metric-foot">Total acumulado: <span id="value-vib-total">--</span></div>
+          </article>
+          <article class="card metric">
+            <div class="card-title">Estado da fissura</div>
+            <div class="metric-value"><span id="value-active">--</span><small></small></div>
+            <div class="metric-foot">Delta: <span id="value-delta">--</span> mm | Loop: <span id="value-loop">--</span></div>
+          </article>
+        </div>
+
+        <div class="home-bottom">
+          <article class="card">
+            <div class="card-title">Calibracao (ponto 0)</div>
+            <div class="data-note">Posicione o encoder instalado e defina o ponto 0 no navegador.</div>
+            <div class="config-row" style="margin-top:10px;">
+              <button type="button" class="btn btn-outline btn-block" id="btn-zero">Definir ponto 0 (leitura atual)</button>
+            </div>
+            <div class="config-row">
+              <button type="button" class="btn btn-outline btn-block" id="btn-reset-zero">Resetar offset</button>
+            </div>
+            <div id="calib-status" class="cfg-status" role="status"></div>
+          </article>
+          <article class="card">
+            <div class="card-title">Sistema</div>
+            <div class="data-row"><span>Rede conectada</span><strong id="value-wifi-ssid">--</strong></div>
+            <div class="data-row"><span>Corrente / Tensao</span><strong id="value-elec">--</strong></div>
+            <div class="data-row"><span>Heap livre</span><strong id="value-heap">--</strong></div>
+            <div class="data-row"><span>Uptime</span><strong id="value-uptime">--</strong></div>
+            <div class="data-row"><span>Hora (Brasilia)</span><strong id="value-device-time">--</strong></div>
+            <div class="data-note">http://fissurometro.local</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-config hidden" id="panel-config">
+      <div class="config-wrap">
+        <div class="card wifi-card">
+          <div class="card-title">Wi-Fi</div>
+          <div class="config-row">
+            <label>Modo</label>
+            <select id="cfg-wifi-mode" class="cfg-select">
+              <option value="ap">Access Point (configuracao)</option>
+              <option value="sta">Cliente (conectar a rede)</option>
+            </select>
+          </div>
+          <div class="config-row" id="cfg-wifi-sta-row" style="display:none;">
+            <label for="cfg-wifi-ssid">SSID</label>
+            <select id="cfg-wifi-ssid" class="cfg-select">
+              <option value="">Selecione uma rede...</option>
+              <option value="__custom__">Digitar SSID...</option>
+            </select>
+          </div>
+          <div class="config-row" id="cfg-wifi-scan-row" style="display:none;">
+            <button type="button" class="btn btn-outline btn-block" id="cfg-wifi-scan">Buscar redes</button>
+            <span id="wifi-scan-status" class="cfg-status"></span>
+          </div>
+          <div class="config-row" id="cfg-wifi-custom-row" style="display:none;">
+            <label for="cfg-wifi-custom-ssid">Outro SSID</label>
+            <input type="text" id="cfg-wifi-custom-ssid" class="cfg-input" placeholder="Nome da rede" autocomplete="off">
+          </div>
+          <div class="config-row" id="cfg-wifi-pass-row" style="display:none;">
+            <label for="cfg-wifi-pass">Senha</label><input type="password" id="cfg-wifi-pass" class="cfg-input" placeholder="Senha Wi-Fi" autocomplete="new-password">
+          </div>
+          <div class="config-row" id="cfg-wifi-ap-row">
+            <label>Rede AP</label><strong>fissurometro (aberta)</strong>
+          </div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-save-wifi">Salvar Wi-Fi</button>
+        </div>
+
+        <div class="card limits-card">
+          <div class="card-title">Leitura e deteccao de atividade</div>
+          <div class="config-row"><label>Intervalo (ms)</label><input type="number" id="cfg-interval" class="cfg-input" min="200" max="60000" step="100"></div>
+          <div class="config-row"><label>Delta ativo (mm)</label><input type="number" id="cfg-delta" class="cfg-input" step="0.01" min="0"></div>
+          <div class="config-row"><label>Janela estavel (ms)</label><input type="number" id="cfg-stable" class="cfg-input" step="1000" min="1000"></div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-save-limits">Salvar parametros</button>
+        </div>
+
+        <div class="card sys-card">
+          <div class="card-title">Sistema</div>
+          <button type="button" class="btn btn-outline btn-block" id="cfg-sys-info">Ler status do sistema</button>
+          <div id="cfg-system-info" class="sys-info"></div>
+          <div class="config-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-outline btn-block" id="cfg-restart">Reiniciar</button>
+          </div>
+          <div id="cfg-status" class="cfg-status" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-mqtt hidden" id="panel-mqtt">
+      <div class="config-wrap">
+        <div class="card mqtt-card">
+          <div class="card-title">Publicacao MQTT</div>
+          <div class="config-row"><label for="mqtt-ativo">Publicar leituras</label><input type="checkbox" id="mqtt-ativo"></div>
+          <div class="config-row"><label for="mqtt-host">Host WSS</label><input type="text" id="mqtt-host" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-port">Porta</label><input type="number" id="mqtt-port" class="cfg-input" min="1" max="65535"></div>
+          <div class="config-row"><label for="mqtt-path">Path</label><input type="text" id="mqtt-path" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-slug">Slug do cliente</label><input type="text" id="mqtt-slug" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-user">Usuario MQTT</label><input type="text" id="mqtt-user" class="cfg-input" autocomplete="off"></div>
+        </div>
+        <div class="card mqtt-card">
+          <div class="card-title">Sensores logicos (UUIDs)</div>
+          <div class="config-row"><label for="mqtt-abertura-uuid">UUID abertura (mm)</label><input type="text" id="mqtt-abertura-uuid" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-vibracao-uuid">UUID vibracao (pulsos)</label><input type="text" id="mqtt-vibracao-uuid" class="cfg-input" autocomplete="off"></div>
+          <div class="config-row"><label for="mqtt-ativo-uuid">UUID ativo (0/1)</label><input type="text" id="mqtt-ativo-uuid" class="cfg-input" autocomplete="off"></div>
+        </div>
+        <div class="card mqtt-card">
+          <div class="card-title">Cloudflare Access / Senha</div>
+          <div class="config-row"><label for="mqtt-access-id">Client ID</label><input type="password" id="mqtt-access-id" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="config-row"><label for="mqtt-access-secret">Client Secret</label><input type="password" id="mqtt-access-secret" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="config-row"><label for="mqtt-password">Senha MQTT</label><input type="password" id="mqtt-password" class="cfg-input" placeholder="Manter atual" autocomplete="new-password"></div>
+          <div class="data-note">Campos em branco mantem o valor salvo. Nada e exibido de volta.</div>
+          <button type="button" class="btn btn-outline btn-block" id="mqtt-save">Salvar MQTT</button>
+          <div id="mqtt-msg" class="cfg-status" role="status"></div>
+        </div>
+        <div class="card mqtt-card">
+          <div class="card-title">Status</div>
+          <button type="button" class="btn btn-outline btn-block" id="mqtt-refresh">Atualizar status</button>
+          <pre id="mqtt-status" class="sys-info">--</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/app.js?v=1"></script>
+</body>
+</html>

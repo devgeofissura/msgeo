@@ -7,3 +7,6 @@ msa/local_secrets.h
 .build/
 *.bin
 *.elf
+
+fissurometro/local_secrets.h
+build_*.log

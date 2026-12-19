@@ -406,3 +406,30 @@ O firmware tenta reconectar automaticamente. Basta reiniciar o ESP32 (comando se
 **Pendente**
 - Queda periódica do WebSocket/MQTT após muito tempo (já visto ~514 pubs / 1512 acks). O watchdog cobre a recuperação; falta confirmar a causa com o log de `WS: DISCONNECTED ... uptime=... heap=...`.
 - ESP32 ainda tenta primeiro o SSID salvo no NVS (`pmt-geral`) e só depois cai para `geoserver`; o comando `G` resolve em campo.
+
+### 2026-12-18 - Codex (PC local / COM12) - fissurômetro: implementação inicial + flash
+
+- Feito:
+  - git fetch origin + git pull --ff-only origin main (fast-forward para 72dbdb0, já sincronizado antes das mudanças).
+  - Criado módulo issurometro/ (ESP32): encoder linear 4-20 mA no GPIO34 (ADC1_CH6, shunt 150R, 0-1000 mm, resolução publicação 0,01 mm) + vibração Var1.5 no GPIO4 (ISR/contagem) + regra tivo (vibração no intervalo ou |Δmm| >= 0,02 mm; inativa após janela estável, default 60000 ms).
+  - Calibração de zero pelo navegador/API/serial (Z define offset = leitura atual; R reseta). Offset persiste em NVS (iss/iss_cfg).
+  - MQTT (WSS + CF Access headers, QoS 1, evento_id/metadata) com 3 canais: bertura_mm (1efacc32-35c5-43ab-a2a1-4f9c9bb36d6a, mm), ibracao (24a274a9-a522-4c58-a2d3-707dc31f298a, pulsos delta/intervalo), tivo (631e6354-f4ff-4a66-af40-47f4af2d506b, 0/1). Slug default geometrica-construtora (confirmar no Geofissura).
+  - Web/dashboard (issurometro/web/*) + WebAssets.h gerado; scripts locais: scripts/generate-fissurometro-web-assets.ps1, scripts/sync-fissurometro-secrets.ps1, scripts/apply-mqtt-serial-fissurometro.ps1, scripts/check-mqtt-externo-fissurometro.js.
+  - Ajuste de build: MqttService.cpp compatível com WebSocketsClient do ambiente (sem setInsecure() no ESP32; eginSSL com fingerprint "").
+  - .gitignore: ignorar issurometro/local_secrets.h e uild_*.log. .env.mqtt local recebeu chaves FISSURO/UUIDs (não versionado).
+
+- Validado:
+  - Compilação OK (rduino-cli, FQBN esp32:esp32:esp32:PartitionScheme=huge_app, -j 1): 1320488 bytes (41%) flash, 55832 bytes (17%) RAM.
+  - Upload OK em COM12 (hash verificado).
+  - Config MQTT aplicada por serial (CFG A/B/P/S/1/2/3 ok, CFG MQTT SALVA).
+  - Boot serial: firmware iniciou, NVS carregado, MqttService: habilitado, dashboard porta 80; encoder reportou sem loop/fora de faixa (sem sensor conectado no teste) — esperado sem loop 4-20 mA.
+
+- Pendente:
+  - Confirmar/cadastrar no Geofissura: cliente **Geométrica Construtora** (geometricaconstrutora@gmail.com), edificação, slug real e os 3 sensores com os UUIDs acima; alinhar .env.mqtt local se o slug/UUIDs diferirem.
+  - Wi-Fi no teste local falhou (Falha ao conectar em geoserver (WiFi.status=6)) e ficou em AP issurometro — validar no local com rede geoserver disponível.
+  - Validar leitura real do encoder (loop 4-20 mA) e vibração, calibração Z/R persistindo após reboot, e publicação MQTT ponta a ponta (WS CONNECTED/CONNACK/PUBACK + sensor-writer.log/Neon). 
+ode scripts/check-mqtt-externo-fissurometro.js retornou HTTP 530 no endpoint público neste momento (não confirma gravação; investigar Cloudflare/endpoint/credenciais).
+  - msa/docs/dados_modem_wifi_4g.md segue untracked (não incluído neste commit).
+
+- Atenção:
+  - Não versionar .env.mqtt, issurometro/local_secrets.h, tokens/senhas. Senha do Geofissura informada pelo usuário não foi registrada.
